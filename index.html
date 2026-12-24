@@ -3,1253 +3,1677 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>PS Launcher Simulator</title>
+<title>Vion OS — Next-Gen PS Launcher</title>
+
 <style>
-:root {
-    --bg: #03050a;
-    --theme: #0b1d3a;
-    --surface: rgba(13, 17, 27, 0.72);
-    --surface-hover: rgba(24, 31, 48, 0.9);
-    --border: rgba(255, 255, 255, 0.14);
-    --text: #f5f7fa;
-    --text-dim: rgba(245, 247, 250, 0.66);
-    --accent: #0070d1;
-    --green: #30d158;
-    --gold: #f5c542;
-    --ease: cubic-bezier(0.16, 1, 0.3, 1);
+/* ===== АНИМИРУЕМЫЕ ЦВЕТА ===== */
+@property --theme  { syntax:'<color>'; inherits:true; initial-value:#0b1d3a; }
+@property --accent { syntax:'<color>'; inherits:true; initial-value:#0070d1; }
+@property --tint-a { syntax:'<color>'; inherits:true; initial-value:#0b1d3a; }
+@property --tint-b { syntax:'<color>'; inherits:true; initial-value:#050811; }
+@property --angle  { syntax:'<angle>'; inherits:false; initial-value:0deg; }
+
+:root{
+  --bg:#02040a;
+  --theme:#0b1d3a;
+  --accent:#0070d1;
+  --tint-a:#0b1d3a;
+  --tint-b:#050811;
+  --surface:rgba(13,17,28,.62);
+  --surface-hover:rgba(22,30,48,.86);
+  --border:rgba(255,255,255,.12);
+  --border-bright:rgba(255,255,255,.32);
+  --text:#f5f7fa;
+  --text-dim:rgba(240,244,255,.64);
+  --green:#30d158;
+  --gold:#f5c542;
+  --ease:cubic-bezier(.22,1,.36,1);
+  --spring:cubic-bezier(.34,1.38,.52,1);
+  transition:
+    --theme 1.2s var(--ease),
+    --accent 1.2s var(--ease),
+    --tint-a 1.2s var(--ease),
+    --tint-b 1.2s var(--ease);
 }
 
-* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{
+  width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(--text);
+  font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+  user-select:none;
+}
+button,input{font:inherit;color:inherit}
+svg{display:block}
 
-html, body {
-    width: 100%;
-    height: 100%;
-    overflow: hidden;
-    background: var(--bg);
-    color: var(--text);
-    font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-    user-select: none;
+/* ===== МНОГОСЛОЙНЫЙ ЖИВОЙ ФОН ===== */
+.bg-tint{
+  position:fixed;inset:0;z-index:-9;
+  background:
+    radial-gradient(circle at 75% 24%, color-mix(in srgb, var(--theme) 50%, #050811), transparent 62%),
+    radial-gradient(circle at 18% 82%, color-mix(in srgb, var(--accent) 36%, #050811), transparent 58%),
+    linear-gradient(135deg, color-mix(in srgb, var(--tint-a) 55%, #04060d), color-mix(in srgb, var(--tint-b) 68%, #020307));
+  opacity:.92;
+}
+.bg-aurora{
+  position:fixed;inset:-20%;z-index:-8;pointer-events:none;
+  background:
+    radial-gradient(ellipse 48% 36% at 30% 35%, color-mix(in srgb, var(--accent) 32%, transparent), transparent 70%),
+    radial-gradient(ellipse 44% 40% at 72% 62%, color-mix(in srgb, var(--theme) 42%, transparent), transparent 72%);
+  filter:blur(70px);
+  opacity:.32;
+  animation:auroraDrift 18s ease-in-out infinite alternate;
+  will-change:transform;
+}
+@keyframes auroraDrift{
+  0%  {transform:translate3d(-3%, -2%, 0) scale(1)}
+  50% {transform:translate3d(4%, 3%, 0) scale(1.06)}
+  100%{transform:translate3d(-2%, 4%, 0) scale(1.02)}
+}
+.bg-layer{
+  position:fixed;inset:-44px;background:center/cover no-repeat;z-index:-7;
+  opacity:0;transform:scale(1.05);
+  transition:opacity .9s var(--ease), transform 1.25s var(--ease);
+  will-change:opacity,transform;
+}
+.bg-layer.active{opacity:.68;transform:scale(1.01)}
+.bg-grid{
+  position:fixed;inset:0;z-index:-6;pointer-events:none;
+  background-image:
+    linear-gradient(rgba(255,255,255,.022) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255,255,255,.022) 1px, transparent 1px);
+  background-size:64px 64px;
+  mask-image:radial-gradient(ellipse 80% 75% at 50% 45%, #000 10%, transparent 100%);
+  opacity:.65;
+}
+#particles{
+  position:fixed;inset:0;z-index:-5;pointer-events:none;opacity:.45;
+  transition:opacity .45s ease;
+}
+body.no-particles #particles{opacity:0}
+
+/* ===== МЯГКОЕ СВЕЧЕНИЕ ПО КРАЯМ ===== */
+.bg-edge{
+  position:fixed;inset:0;z-index:-4;pointer-events:none;
+  background:
+    radial-gradient(120% 70% at 50% 0%, transparent 66%, color-mix(in srgb, var(--accent) 48%, transparent) 136%),
+    radial-gradient(120% 70% at 50% 100%, transparent 66%, color-mix(in srgb, var(--theme) 52%, transparent) 136%),
+    radial-gradient(70% 120% at 0% 50%, transparent 68%, color-mix(in srgb, var(--accent) 42%, transparent) 140%),
+    radial-gradient(70% 120% at 100% 50%, transparent 68%, color-mix(in srgb, var(--theme) 46%, transparent) 140%);
+  opacity:.32;
+  mix-blend-mode:screen;
+  filter:blur(8px);
+  transition:opacity 1s var(--ease);
+}
+.bg-edge::before{
+  content:"";position:absolute;inset:0;
+  box-shadow:
+    inset 0 0 180px 12px rgba(0,0,0,.48),
+    inset 0 0 85px 0 color-mix(in srgb, var(--accent) 38%, transparent);
+  opacity:.62;
+  transition:box-shadow 1.2s var(--ease);
+}
+.bg-edge.pulse{animation:edgePulse 1.35s var(--ease)}
+@keyframes edgePulse{
+  0%{opacity:.32}
+  28%{opacity:.58}
+  100%{opacity:.32}
 }
 
-button, input { font: inherit; color: inherit; }
+.bg-vignette{
+  position:fixed;inset:0;z-index:-3;pointer-events:none;
+  background:
+    linear-gradient(90deg,rgba(2,4,10,.95) 0%,rgba(2,4,10,.62) 48%,rgba(2,4,10,.22) 100%),
+    linear-gradient(0deg,rgba(2,4,10,.97) 0%,rgba(2,4,10,.22) 46%,rgba(2,4,10,.86) 100%);
+  transition:background .7s var(--ease), backdrop-filter .7s var(--ease);
+}
+body.dim-bg .bg-vignette{
+  background:rgba(4,7,14,.9);backdrop-filter:blur(30px);
+}
 
-/* ===== ЗАСТАВКА БЕЗ MP4 ===== */
-#intro {
-    position: fixed;
-    inset: 0;
-    z-index: 300;
-    background: radial-gradient(circle at 50% 42%, #0e2352 0%, #050914 58%, #020307 100%);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    overflow: hidden;
-    transition: opacity 0.6s var(--ease), transform 0.7s var(--ease);
+/* ===== МИКРО-ЭЛЕМЕНТЫ ===== */
+.sym{
+  display:inline-grid;place-items:center;width:21px;height:21px;
+  border-radius:50%;border:1.5px solid rgba(255,255,255,.42);
+  font-size:10px;font-weight:700;
+  box-shadow:0 2px 8px rgba(0,0,0,.35);
 }
-#intro.hidden { opacity: 0; transform: scale(1.06); pointer-events: none; }
-#introCanvas { position: absolute; inset: 0; width: 100%; height: 100%; }
-.intro-logo {
-    position: relative;
-    z-index: 2;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 14px;
-    opacity: 0;
-    transform: scale(0.92) translateY(10px);
-    animation: introLogoIn 1.2s var(--ease) 0.2s forwards;
+.keycap{
+  display:inline-flex;align-items:center;height:21px;padding:0 7px;
+  border-radius:6px;border:1px solid rgba(255,255,255,.24);
+  background:rgba(255,255,255,.07);font-size:10.5px;font-weight:600;
+  box-shadow:inset 0 -1px 0 rgba(0,0,0,.45);
 }
-.intro-mark {
-    width: 88px;
-    height: 88px;
-    border-radius: 28px;
-    background: radial-gradient(circle at 30% 25%, rgba(120, 200, 255, 0.48), rgba(0, 112, 209, 0.16) 65%, rgba(5, 10, 24, 0.82));
-    border: 1px solid rgba(255, 255, 255, 0.36);
-    box-shadow: 0 0 64px rgba(0, 140, 255, 0.45), inset 0 0 24px rgba(255, 255, 255, 0.18);
-    display: grid;
-    place-items: center;
-    font-size: 32px;
-    font-weight: 700;
-}
-.intro-title { font-size: clamp(20px, 2.8vw, 30px); font-weight: 300; letter-spacing: 6px; text-transform: uppercase; }
-.intro-sub { font-size: 12px; letter-spacing: 2.2px; text-transform: uppercase; color: var(--text-dim); }
-@keyframes introLogoIn { to { opacity: 1; transform: scale(1) translateY(0); } }
-#skipIntro {
-    position: fixed;
-    right: 28px;
-    bottom: 28px;
-    z-index: 310;
-    height: 36px;
-    padding: 0 18px;
-    border-radius: 999px;
-    background: rgba(12, 16, 26, 0.72);
-    border: 1px solid rgba(255, 255, 255, 0.28);
-    backdrop-filter: blur(12px);
-    font-size: 12.5px;
-    cursor: pointer;
-    transition: background 0.2s ease, transform 0.2s var(--ease);
-}
-#skipIntro:hover { background: rgba(255, 255, 255, 0.18); transform: scale(1.04); }
 
-/* ===== ФОН ПОД КАЖДУЮ ИГРУ ===== */
-.bg-tint {
-    position: fixed;
-    inset: 0;
-    z-index: -5;
-    background: radial-gradient(circle at 72% 28%, var(--theme), #050811 72%);
-    transition: background 0.65s var(--ease);
+.btn-primary,.btn-secondary,.chip{
+  position:relative;overflow:hidden;
+  border-radius:999px;cursor:pointer;display:inline-flex;
+  align-items:center;justify-content:center;gap:8px;
+  transition:
+    transform .38s var(--spring),
+    background .25s ease, border-color .25s ease, box-shadow .35s ease;
 }
-.bg-layer {
-    position: fixed;
-    inset: -36px;
-    background: center/cover no-repeat;
-    z-index: -4;
-    opacity: 0;
-    transform: scale(1.06) translate3d(0, 0, 0);
-    transition: opacity 0.55s var(--ease), transform 1s var(--ease);
-    will-change: opacity, transform;
+.btn-primary{
+  height:50px;padding:0 38px;background:#fff;color:#060911;
+  border:0;font-weight:600;letter-spacing:.2px;
+  box-shadow:0 14px 34px rgba(0,0,0,.42), 0 0 0 1px rgba(255,255,255,.5);
 }
-.bg-layer.active { opacity: 0.78; transform: scale(1) translate3d(0, 0, 0); }
+.btn-primary::after{
+  content:"";position:absolute;top:0;left:-120%;width:60%;height:100%;
+  background:linear-gradient(120deg,transparent,rgba(255,255,255,.65),transparent);
+  transform:skewX(-22deg);transition:left .65s var(--ease);
+}
+.btn-primary:hover::after{left:140%}
+.btn-primary:hover{
+  transform:scale(1.05) translateY(-1px);
+  box-shadow:0 18px 42px rgba(0,0,0,.5), 0 0 28px color-mix(in srgb, var(--accent) 45%, transparent);
+}
+.btn-primary:active{transform:scale(.97)}
 
-#particles { position: fixed; inset: 0; z-index: -3; pointer-events: none; opacity: 0.45; transition: opacity 0.35s ease; }
-body.no-particles #particles { opacity: 0; }
+.btn-secondary{
+  height:50px;padding:0 24px;background:rgba(255,255,255,.07);
+  border:1px solid rgba(255,255,255,.2);backdrop-filter:blur(16px);
+}
+.btn-secondary:hover{
+  background:rgba(255,255,255,.15);border-color:rgba(255,255,255,.4);
+  transform:scale(1.04) translateY(-1px);
+}
+.btn-secondary.active{
+  border-color:var(--gold);color:var(--gold);
+  box-shadow:0 0 20px rgba(245,197,66,.22);
+}
+.chip{
+  height:34px;padding:0 16px;background:rgba(255,255,255,.07);
+  border:1px solid rgba(255,255,255,.2);font-size:12.5px;text-decoration:none;
+}
+.chip:hover{background:rgba(255,255,255,.16);border-color:rgba(255,255,255,.36)}
 
-.bg-vignette {
-    position: fixed;
-    inset: 0;
-    z-index: -2;
-    pointer-events: none;
-    background:
-        linear-gradient(90deg, rgba(3, 5, 11, 0.94) 0%, rgba(3, 5, 11, 0.64) 46%, rgba(3, 5, 11, 0.2) 100%),
-        linear-gradient(0deg, rgba(3, 5, 11, 0.96) 0%, rgba(3, 5, 11, 0.2) 45%, rgba(3, 5, 11, 0.82) 100%);
-    transition: background 0.4s var(--ease), backdrop-filter 0.4s var(--ease);
+/* ===== ЗАСТАВКА ===== */
+#intro{
+  position:fixed;inset:0;z-index:300;
+  background:radial-gradient(circle at 50% 42%,#0e2352 0%,#050914 58%,#010205 100%);
+  display:flex;align-items:center;justify-content:center;overflow:hidden;
+  transition:opacity .8s var(--ease),transform .9s var(--ease),filter .8s var(--ease);
 }
-body.dim-bg .bg-vignette { background: rgba(5, 8, 16, 0.9); backdrop-filter: blur(26px); }
+#intro.hidden{opacity:0;transform:scale(1.08);filter:blur(10px);pointer-events:none}
+#introCanvas{position:absolute;inset:0;width:100%;height:100%}
+.intro-logo{
+  position:relative;z-index:2;display:flex;flex-direction:column;align-items:center;gap:16px;
+  opacity:0;transform:scale(.88) translateY(18px);
+  animation:introLogoIn 1.3s var(--spring) .2s forwards;
+}
+.intro-mark{
+  position:relative;width:104px;height:104px;border-radius:32px;
+  background:radial-gradient(circle at 30% 25%,rgba(130,210,255,.55),rgba(0,112,209,.18) 65%,rgba(5,10,24,.9));
+  border:1px solid rgba(255,255,255,.42);
+  box-shadow:0 0 84px rgba(0,140,255,.48),inset 0 0 28px rgba(255,255,255,.24);
+  display:grid;place-items:center;font-size:40px;font-weight:700;
+  animation:markPulse 2.8s ease-in-out infinite;
+}
+@keyframes markPulse{
+  0%,100%{box-shadow:0 0 70px rgba(0,140,255,.4),inset 0 0 24px rgba(255,255,255,.2)}
+  50%{box-shadow:0 0 110px rgba(80,180,255,.65),inset 0 0 34px rgba(255,255,255,.32)}
+}
+.intro-title{
+  font-size:clamp(22px,3vw,34px);font-weight:300;
+  letter-spacing:10px;text-transform:uppercase;
+  text-shadow:0 0 24px rgba(100,190,255,.4);
+}
+.intro-sub{
+  font-size:12px;letter-spacing:3px;text-transform:uppercase;color:var(--text-dim);
+}
+@keyframes introLogoIn{to{opacity:1;transform:scale(1) translateY(0)}}
+#skipIntro{
+  position:fixed;right:28px;bottom:28px;z-index:310;
+  height:38px;padding:0 20px;border-radius:999px;
+  background:rgba(12,16,26,.72);border:1px solid rgba(255,255,255,.26);
+  backdrop-filter:blur(12px);font-size:12.5px;cursor:pointer;
+  transition:background .2s ease,transform .28s var(--spring);
+}
+#skipIntro:hover{background:rgba(255,255,255,.18);transform:scale(1.05)}
 
-.sym { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; border: 1.5px solid rgba(255, 255, 255, 0.45); font-size: 10px; font-weight: 700; }
-.keycap { display: inline-flex; align-items: center; height: 20px; padding: 0 7px; border-radius: 6px; border: 1px solid rgba(255, 255, 255, 0.26); background: rgba(255, 255, 255, 0.06); font-size: 10.5px; font-weight: 600; }
-
-.btn-primary, .btn-secondary, .chip {
-    border-radius: 999px;
-    cursor: pointer;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-    transition: transform 0.25s var(--ease), background 0.2s ease, border-color 0.2s ease, box-shadow 0.25s ease;
+/* ===== ПРОФИЛИ ===== */
+#boot{
+  position:fixed;inset:0;z-index:100;
+  background:radial-gradient(circle at 50% 24%,#101e3c 0%,#04060d 62%,#010206 100%);
+  display:flex;flex-direction:column;justify-content:space-between;
+  padding:36px 52px 32px;
+  transition:opacity .65s var(--ease),transform .65s var(--ease),filter .65s var(--ease);
 }
-.btn-primary {
-    height: 46px;
-    padding: 0 34px;
-    background: #fff;
-    color: #080b12;
-    border: 0;
-    font-weight: 600;
-    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
+#boot.hidden{opacity:0;transform:scale(1.05);filter:blur(8px);pointer-events:none}
+.boot-top,.boot-foot{
+  display:flex;justify-content:space-between;align-items:center;
+  font-size:13px;color:var(--text-dim);
 }
-.btn-primary:hover { transform: scale(1.04); box-shadow: 0 12px 34px rgba(255, 255, 255, 0.22); }
-.btn-secondary {
-    height: 46px;
-    padding: 0 22px;
-    background: rgba(255, 255, 255, 0.08);
-    border: 1px solid rgba(255, 255, 255, 0.2);
-    backdrop-filter: blur(12px);
+.boot-center{text-align:center}
+.boot-center h1{
+  font-size:clamp(26px,3.4vw,42px);font-weight:300;
+  margin-bottom:8px;letter-spacing:-.5px;
 }
-.btn-secondary:hover { background: rgba(255, 255, 255, 0.16); transform: scale(1.03); }
-.btn-secondary.active { border-color: var(--gold); color: var(--gold); }
-.chip { height: 32px; padding: 0 14px; background: rgba(255, 255, 255, 0.07); border: 1px solid rgba(255, 255, 255, 0.2); font-size: 12.5px; text-decoration: none; }
-.chip:hover { background: rgba(255, 255, 255, 0.16); }
-
-/* ===== ЭКРАН ПРОФИЛЕЙ ===== */
-#boot {
-    position: fixed;
-    inset: 0;
-    z-index: 100;
-    background: radial-gradient(circle at 50% 24%, #101c38 0%, #04060d 62%, #020307 100%);
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    padding: 36px 52px 32px;
-    transition: opacity 0.55s var(--ease), transform 0.55s var(--ease);
+.boot-center p{color:var(--text-dim);margin-bottom:46px;font-weight:300}
+.boot-users{display:flex;flex-wrap:wrap;justify-content:center;gap:34px}
+.boot-foot{justify-content:center;gap:26px}
+.boot-foot>span{display:inline-flex;align-items:center;gap:8px}
+.user-card{
+  display:flex;flex-direction:column;align-items:center;gap:14px;
+  cursor:pointer;transition:transform .4s var(--spring);
 }
-#boot.hidden { opacity: 0; transform: scale(1.04); pointer-events: none; }
-.boot-top, .boot-foot { display: flex; justify-content: space-between; align-items: center; font-size: 13px; color: var(--text-dim); }
-.boot-center { text-align: center; }
-.boot-center h1 { font-size: clamp(26px, 3.4vw, 38px); font-weight: 300; margin-bottom: 8px; }
-.boot-center p { color: var(--text-dim); margin-bottom: 42px; font-weight: 300; }
-.boot-users { display: flex; flex-wrap: wrap; justify-content: center; gap: 28px; }
-.boot-foot { justify-content: center; gap: 26px; }
-.boot-foot > span { display: inline-flex; align-items: center; gap: 8px; }
-.user-card { display: flex; flex-direction: column; align-items: center; gap: 12px; cursor: pointer; }
-.avatar {
-    width: 102px;
-    height: 102px;
-    border-radius: 50%;
-    border: 2.5px solid rgba(255, 255, 255, 0.16);
-    display: grid;
-    place-items: center;
-    font-size: 30px;
-    font-weight: 500;
-    transition: transform 0.35s var(--ease), border-color 0.25s ease, box-shadow 0.35s ease;
+.user-card:hover{transform:translateY(-6px)}
+.avatar{
+  width:108px;height:108px;border-radius:50%;
+  border:2.5px solid rgba(255,255,255,.16);
+  display:grid;place-items:center;font-size:32px;font-weight:500;
+  transition:
+    transform .4s var(--spring),
+    border-color .25s ease, box-shadow .35s ease;
 }
-.avatar.add { border-style: dashed; background: rgba(255, 255, 255, 0.05); font-size: 34px; font-weight: 200; }
-.user-card:hover .avatar { transform: scale(1.09); border-color: #fff; box-shadow: 0 0 0 7px rgba(255, 255, 255, 0.12); }
+.avatar.add{
+  border-style:dashed;background:rgba(255,255,255,.05);
+  font-size:34px;font-weight:200;
+}
+.user-card:hover .avatar{
+  transform:scale(1.1);border-color:#fff;
+  box-shadow:0 0 0 8px rgba(255,255,255,.12), 0 18px 38px rgba(0,0,0,.55);
+}
 
 /* ===== ОСНОВНОЙ ИНТЕРФЕЙС ===== */
-#app { width: 100%; height: 100%; opacity: 0; transition: opacity 0.55s var(--ease); }
-#app.visible { opacity: 1; }
+#app{width:100%;height:100%;opacity:0;transform:scale(.99);transition:opacity .7s var(--ease), transform .7s var(--ease)}
+#app.visible{opacity:1;transform:scale(1)}
 
-.topbar {
-    position: fixed;
-    top: 0;
-    left: 0;
-    right: 0;
-    height: 78px;
-    padding: 0 52px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    z-index: 40;
-    background: linear-gradient(180deg, rgba(3, 5, 11, 0.72) 0%, rgba(3, 5, 11, 0) 100%);
+.topbar{
+  position:fixed;top:0;left:0;right:0;height:82px;padding:0 52px;
+  display:flex;align-items:center;justify-content:space-between;
+  z-index:40;
+  background:linear-gradient(180deg,rgba(2,4,10,.78) 0%,rgba(2,4,10,0) 100%);
 }
-.nav { display: flex; gap: 32px; }
-.nav-item { font-size: 18px; font-weight: 300; color: rgba(255, 255, 255, 0.5); cursor: pointer; position: relative; padding: 6px 0; transition: color 0.25s ease; }
-.nav-item:hover, .nav-item.active { color: #fff; }
-.nav-item.active { font-weight: 500; }
-.nav-item.active::after { content: ""; position: absolute; left: 0; right: 0; bottom: -2px; height: 2px; background: #fff; border-radius: 99px; box-shadow: 0 0 12px rgba(255, 255, 255, 0.65); }
-
-.top-right { display: flex; align-items: center; gap: 12px; }
-.icon-btn { width: 38px; height: 38px; border-radius: 50%; border: 1px solid transparent; background: transparent; display: grid; place-items: center; cursor: pointer; transition: background 0.2s ease, border-color 0.2s ease; }
-.icon-btn:hover { background: rgba(255, 255, 255, 0.12); border-color: rgba(255, 255, 255, 0.24); }
-.icon-btn svg { width: 19px; height: 19px; stroke: currentColor; stroke-width: 1.8; fill: none; }
-.user-pill { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font-size: 13px; font-weight: 600; cursor: pointer; border: 1.5px solid rgba(255, 255, 255, 0.35); }
-.clock { font-size: 19px; font-weight: 300; font-variant-numeric: tabular-nums; margin-left: 4px; }
-
-#searchBox { position: fixed; top: 76px; right: 52px; width: 330px; max-width: calc(100vw - 36px); z-index: 60; opacity: 0; transform: translateY(-10px); pointer-events: none; transition: opacity 0.2s ease, transform 0.28s var(--ease); }
-#searchBox.open { opacity: 1; transform: translateY(0); pointer-events: auto; }
-#searchInput { width: 100%; padding: 12px 18px; border-radius: 999px; background: rgba(12, 16, 26, 0.96); border: 1px solid rgba(255, 255, 255, 0.28); outline: none; }
-
-.view { position: fixed; inset: 78px 0 56px; opacity: 0; transform: translateY(18px); pointer-events: none; transition: opacity 0.38s var(--ease), transform 0.45s var(--ease); }
-.view.active { opacity: 1; transform: translateY(0); pointer-events: auto; }
-
-.carousel { position: relative; width: 100%; height: 178px; padding: 18px 52px 20px; overflow: hidden; }
-.track { display: flex; align-items: flex-end; gap: 14px; transform: translate3d(0, 0, 0); transition: transform 0.6s var(--ease); will-change: transform; }
-.tile-wrap { flex: 0 0 auto; position: relative; cursor: pointer; display: flex; align-items: flex-end; height: 128px; }
-.tile {
-    width: 82px;
-    height: 82px;
-    border-radius: 16px;
-    background: #141824 center/cover no-repeat;
-    border: 2px solid rgba(255, 255, 255, 0.08);
-    opacity: 0.72;
-    position: relative;
-    transition: width 0.52s var(--ease), height 0.52s var(--ease), border-radius 0.52s var(--ease), opacity 0.35s ease, box-shadow 0.52s var(--ease), border-color 0.25s ease;
+.nav{display:flex;gap:34px}
+.nav-item{
+  font-size:18px;font-weight:300;color:rgba(255,255,255,.48);
+  cursor:pointer;position:relative;padding:6px 0;
+  transition:color .28s ease, transform .3s var(--spring);
 }
-.tile-wrap:hover .tile { opacity: 0.95; }
-.tile-wrap.active .tile {
-    width: 128px;
-    height: 128px;
-    border-radius: 22px;
-    opacity: 1;
-    border-color: #fff;
-    box-shadow: 0 22px 46px rgba(0, 0, 0, 0.75), 0 0 0 3px rgba(255, 255, 255, 0.16);
+.nav-item:hover{color:#fff;transform:translateY(-1px)}
+.nav-item.active{color:#fff;font-weight:500}
+.nav-item::after{
+  content:"";position:absolute;left:50%;right:50%;bottom:-2px;
+  height:2px;background:#fff;border-radius:99px;
+  box-shadow:0 0 14px color-mix(in srgb, var(--accent) 80%, #fff);
+  transition:left .38s var(--ease), right .38s var(--ease);
 }
-.tile-star { position: absolute; top: 7px; right: 7px; width: 18px; height: 18px; border-radius: 50%; background: rgba(0, 0, 0, 0.72); color: var(--gold); font-size: 10px; display: grid; place-items: center; }
-.tile-label { position: absolute; left: 144px; bottom: 10px; font-size: 16px; font-weight: 500; white-space: nowrap; opacity: 0; transform: translate3d(-10px, 0, 0); transition: opacity 0.32s ease, transform 0.5s var(--ease); pointer-events: none; text-shadow: 0 2px 14px rgba(0, 0, 0, 0.9); }
-.tile-wrap.active .tile-label { opacity: 1; transform: translate3d(0, 0, 0); }
+.nav-item.active::after{left:0;right:0}
 
-.hero { position: absolute; left: 52px; bottom: 58px; max-width: 600px; transition: opacity 0.26s ease, transform 0.45s var(--ease); }
-.hero.switching { opacity: 0; transform: translate3d(0, 10px, 0); }
-.hero-meta { display: flex; gap: 12px; align-items: center; font-size: 12px; letter-spacing: 1px; text-transform: uppercase; color: var(--text-dim); margin-bottom: 12px; }
-.badge { padding: 3px 9px; border-radius: 6px; border: 1px solid rgba(255, 255, 255, 0.32); color: #fff; font-size: 10px; font-weight: 700; background: rgba(255, 255, 255, 0.1); }
-.badge.ok { border-color: rgba(48, 209, 88, 0.5); color: var(--green); background: rgba(48, 209, 88, 0.14); }
-.hero h2 { font-size: clamp(34px, 4.6vw, 58px); font-weight: 300; line-height: 1.04; letter-spacing: -0.6px; margin-bottom: 12px; text-shadow: 0 6px 26px rgba(0, 0, 0, 0.55); }
-.hero p { font-size: 15px; line-height: 1.54; color: var(--text-dim); margin-bottom: 24px; max-width: 490px; font-weight: 300; }
-.hero-actions { display: flex; gap: 12px; flex-wrap: wrap; }
-
-.hero-card {
-    position: absolute;
-    right: 52px;
-    bottom: 58px;
-    min-width: 204px;
-    background: rgba(13, 17, 27, 0.62);
-    border: 1px solid rgba(255, 255, 255, 0.14);
-    backdrop-filter: blur(22px);
-    border-radius: 18px;
-    padding: 16px 20px;
-    box-shadow: 0 18px 40px rgba(0, 0, 0, 0.4);
+.top-right{display:flex;align-items:center;gap:10px}
+.icon-btn{
+  width:40px;height:40px;border-radius:50%;
+  border:1px solid transparent;background:rgba(255,255,255,.02);
+  display:grid;place-items:center;cursor:pointer;
+  transition:
+    background .22s ease, border-color .22s ease,
+    transform .32s var(--spring), box-shadow .3s ease;
 }
-.hero-card small { display: block; font-size: 11px; text-transform: uppercase; letter-spacing: 0.7px; color: var(--text-dim); margin-bottom: 6px; }
-.hero-card strong { font-size: 20px; font-weight: 400; }
-
-.scroll-view { height: 100%; overflow-y: auto; padding: 12px 52px 32px; }
-.view-head { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; margin-bottom: 22px; }
-.hub-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
-.card { background: var(--surface); border: 1px solid var(--border); border-radius: 20px; padding: 20px; backdrop-filter: blur(22px); display: flex; flex-direction: column; justify-content: space-between; min-height: 164px; }
-.card:hover { background: var(--surface-hover); border-color: rgba(255, 255, 255, 0.28); }
-.card.span-2 { grid-column: span 2; }
-.card-head { display: flex; justify-content: space-between; font-size: 12.5px; color: var(--text-dim); }
-.card-val { font-size: 28px; font-weight: 300; margin: 12px 0 6px; }
-.card-foot { font-size: 13px; color: var(--text-dim); }
-.recent-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(154px, 1fr)); gap: 12px; margin-top: 12px; }
-.recent-item { background: rgba(255, 255, 255, 0.05); border: 1px solid var(--border); border-radius: 14px; overflow: hidden; cursor: pointer; transition: border-color 0.2s ease, transform 0.2s var(--ease); }
-.recent-item:hover { border-color: #fff; transform: translateY(-2px); }
-.recent-thumb { height: 74px; background: #141824 center/cover no-repeat; }
-.recent-meta { padding: 8px 10px; font-size: 12.5px; }
-.recent-meta span { display: block; font-size: 11px; color: var(--text-dim); margin-top: 2px; }
-
-.tabs { display: flex; gap: 10px; flex-wrap: wrap; }
-.tab { padding: 8px 18px; border-radius: 999px; border: 1px solid var(--border); background: rgba(255, 255, 255, 0.05); color: var(--text-dim); cursor: pointer; }
-.tab.active { background: #fff; color: #080b12; border-color: #fff; font-weight: 600; }
-.lib-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 18px; }
-.lib-card { background: var(--surface); border: 1px solid var(--border); border-radius: 18px; overflow: hidden; display: flex; flex-direction: column; transition: border-color 0.2s ease, transform 0.2s var(--ease); }
-.lib-card:hover { border-color: rgba(255, 255, 255, 0.3); transform: translateY(-2px); }
-.lib-cover { height: 124px; background: #141824 center/cover no-repeat; }
-.lib-body { padding: 14px; display: flex; flex-direction: column; gap: 8px; flex: 1; }
-.lib-actions { display: flex; gap: 8px; margin-top: auto; }
-.lib-actions button { flex: 1; height: 34px; border-radius: 999px; border: 1px solid var(--border); background: rgba(255, 255, 255, 0.08); cursor: pointer; font-size: 12px; }
-.lib-actions .primary { background: #fff; color: #080b12; border-color: #fff; font-weight: 600; }
-
-.footer { position: fixed; left: 52px; right: 52px; bottom: 16px; display: flex; justify-content: space-between; font-size: 12px; color: var(--text-dim); z-index: 35; }
-.hints { display: flex; gap: 16px; flex-wrap: wrap; align-items: center; }
-.hints > span { display: inline-flex; align-items: center; gap: 6px; }
-
-.modal { position: fixed; inset: 0; z-index: 150; background: rgba(3, 5, 10, 0.8); backdrop-filter: blur(22px); display: none; align-items: center; justify-content: center; padding: 20px; }
-.modal.open { display: flex; }
-.sheet { width: min(920px, 100%); height: min(560px, 86vh); background: rgba(12, 16, 26, 0.96); border: 1px solid var(--border); border-radius: 22px; display: grid; grid-template-columns: 230px 1fr; overflow: hidden; }
-.sheet-nav { background: rgba(6, 9, 16, 0.7); border-right: 1px solid var(--border); padding: 20px 14px; display: flex; flex-direction: column; gap: 6px; }
-.sheet-cat { padding: 11px 14px; border-radius: 12px; color: var(--text-dim); cursor: pointer; }
-.sheet-cat.active, .sheet-cat:hover { background: rgba(255, 255, 255, 0.12); color: #fff; }
-.sheet-body { padding: 24px 28px; overflow-y: auto; }
-.sheet-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; }
-.row { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 15px 0; border-bottom: 1px solid rgba(255, 255, 255, 0.08); }
-.row small { display: block; color: var(--text-dim); margin-top: 3px; }
-.range { width: 170px; accent-color: var(--accent); cursor: pointer; }
-.dialog { width: min(460px, 100%); background: rgba(12, 16, 26, 0.98); border: 1px solid var(--border); border-radius: 20px; padding: 24px; }
-.dialog p { color: var(--text-dim); font-size: 13.5px; margin: 8px 0 16px; }
-.input { width: 100%; padding: 12px 14px; border-radius: 12px; background: rgba(255, 255, 255, 0.06); border: 1px solid var(--border); outline: none; margin-bottom: 16px; }
-.dialog-actions { display: flex; justify-content: flex-end; gap: 10px; }
-.toggle { width: 46px; height: 25px; border-radius: 999px; background: rgba(255, 255, 255, 0.18); position: relative; cursor: pointer; border: 0; }
-.toggle::after { content: ""; position: absolute; left: 3px; top: 3px; width: 19px; height: 19px; border-radius: 50%; background: #fff; transition: transform 0.2s var(--ease); }
-.toggle.on { background: var(--accent); }
-.toggle.on::after { transform: translateX(21px); }
-
-#toast { position: fixed; top: 82px; left: 50%; transform: translate(-50%, -12px); padding: 10px 18px; border-radius: 999px; background: rgba(16, 22, 36, 0.96); border: 1px solid var(--border); font-size: 13px; opacity: 0; pointer-events: none; z-index: 350; transition: opacity 0.2s ease, transform 0.25s var(--ease); }
-#toast.show { opacity: 1; transform: translate(-50%, 0); }
-
-/* ===== СЕКРЕТНЫЙ 3D-КОМПАС (1234) ===== */
-/* ===== СЕКРЕТНЫЙ МУЛЯЖ КОМПАС-3D (1234) ===== */
-#bossScreen {
-    position: fixed;
-    inset: 0;
-    z-index: 9999;
-    background: #1e242b;
-    color: #d8e0e8;
-    display: none;
-    flex-direction: column;
-    font-family: "Segoe UI", Roboto, Arial, sans-serif;
-    user-select: none;
+.icon-btn:hover{
+  background:rgba(255,255,255,.12);
+  border-color:rgba(255,255,255,.26);
+  transform:scale(1.08);
+  box-shadow:0 6px 20px rgba(0,0,0,.35);
 }
-#bossScreen.active { display: flex; }
+.icon-btn svg{
+  width:19px;height:19px;stroke:currentColor;
+  stroke-width:1.8;fill:none;
+  stroke-linecap:round;stroke-linejoin:round;
+}
+.icon-btn .fs-out{display:none}
+.is-fullscreen .icon-btn .fs-in{display:none}
+.is-fullscreen .icon-btn .fs-out{display:block}
 
-.cad-titlebar {
-    height: 32px;
-    padding: 0 12px;
-    background: #14191f;
-    border-bottom: 1px solid #2e3742;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    font-size: 12px;
+.user-pill{
+  width:38px;height:38px;border-radius:50%;
+  display:grid;place-items:center;font-size:13px;font-weight:600;
+  cursor:pointer;border:1.5px solid rgba(255,255,255,.35);
+  box-shadow:0 4px 14px rgba(0,0,0,.35);
+  transition:transform .32s var(--spring), border-color .25s ease;
 }
-.cad-tabs { display: flex; gap: 6px; align-items: center; }
-.cad-tab {
-    padding: 4px 12px;
-    background: #262f3a;
-    border: 1px solid #384452;
-    border-bottom: none;
-    border-radius: 6px 6px 0 0;
-    color: #eef3f8;
-}
-.cad-status-pill {
-    font-size: 11px;
-    color: #9fb0c2;
-    cursor: pointer;
+.user-pill:hover{transform:scale(1.1);border-color:#fff}
+.clock{
+  font-size:19px;font-weight:300;
+  font-variant-numeric:tabular-nums;margin-left:6px;
 }
 
-.cad-ribbon {
-    height: 44px;
-    padding: 0 12px;
-    background: #232a33;
-    border-bottom: 1px solid #343f4c;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    font-size: 12px;
-    overflow-x: auto;
+#searchBox{
+  position:fixed;top:80px;right:52px;width:340px;
+  max-width:calc(100vw - 36px);z-index:60;
+  opacity:0;transform:translateY(-12px) scale(.96);pointer-events:none;
+  transition:opacity .25s ease, transform .35s var(--spring);
 }
-.cad-tool {
-    padding: 5px 10px;
-    border-radius: 4px;
-    background: #2d3642;
-    border: 1px solid #3f4b5a;
-    white-space: nowrap;
+#searchBox.open{opacity:1;transform:translateY(0) scale(1);pointer-events:auto}
+#searchInput{
+  width:100%;padding:13px 20px;border-radius:999px;
+  background:rgba(10,14,24,.94);backdrop-filter:blur(22px);
+  border:1px solid rgba(255,255,255,.28);outline:none;
+  box-shadow:0 18px 40px rgba(0,0,0,.5);
+  transition:border-color .25s ease, box-shadow .25s ease;
 }
-.cad-tool.active { border-color: #4da3ff; background: #1d3550; color: #fff; }
-
-.cad-workspace {
-    flex: 1;
-    min-height: 0;
-    display: grid;
-    grid-template-columns: 210px 1fr 220px;
-}
-.cad-panel {
-    background: #1a2027;
-    border-right: 1px solid #2e3742;
-    padding: 10px;
-    font-size: 12px;
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-}
-.cad-panel.right { border-right: none; border-left: 1px solid #2e3742; }
-.cad-panel-title {
-    font-size: 11px;
-    text-transform: uppercase;
-    letter-spacing: 0.7px;
-    color: #8b9bb0;
-    padding-bottom: 6px;
-    border-bottom: 1px solid #2c3540;
-}
-.cad-tree-item { padding: 4px 6px; border-radius: 4px; color: #cbd5e1; }
-.cad-tree-item.sub { padding-left: 18px; color: #94a3b8; }
-
-.cad-viewport {
-    position: relative;
-    background: #2b333d;
-    overflow: hidden;
-}
-#cadCanvas { width: 100%; height: 100%; display: block; }
-
-.cad-statusbar {
-    height: 26px;
-    padding: 0 12px;
-    background: #14191f;
-    border-top: 1px solid #2e3742;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    font-size: 11px;
-    color: #93a4b8;
-    font-variant-numeric: tabular-nums;
+#searchInput:focus{
+  border-color:color-mix(in srgb, var(--accent) 80%, #fff);
+  box-shadow:0 18px 44px rgba(0,0,0,.55), 0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent);
 }
 
-@media (max-width: 900px) {
-    .cad-workspace { grid-template-columns: 1fr; }
-    .cad-panel { display: none; }
+.view{
+  position:fixed;inset:82px 0 58px;
+  opacity:0;transform:translateY(22px);pointer-events:none;
+  transition:opacity .48s var(--ease), transform .58s var(--ease);
+}
+.view.active{opacity:1;transform:translateY(0);pointer-events:auto}
+
+/* ===== КАРУСЕЛЬ С ЖИВЫМ ФОКУСОМ ===== */
+.carousel{
+  position:relative;width:100%;height:196px;
+  padding:20px 52px 24px;overflow:hidden;
+}
+.track{
+  display:flex;align-items:flex-end;gap:16px;
+  transform:translate3d(0,0,0);
+  transition:transform .82s var(--ease);
+  will-change:transform;
+}
+.tile-wrap{
+  flex:0 0 auto;position:relative;cursor:pointer;
+  display:flex;align-items:flex-end;height:142px;
+  perspective:700px;
+}
+.tile{
+  width:88px;height:88px;border-radius:20px;
+  background:#141824 center/cover no-repeat;
+  border:2px solid rgba(255,255,255,.08);
+  opacity:.64;position:relative;overflow:hidden;
+  transform:translateZ(0);
+  transition:
+    width .65s var(--ease), height .65s var(--ease),
+    border-radius .65s var(--ease), opacity .45s ease,
+    box-shadow .75s var(--ease), border-color .35s ease,
+    transform .4s var(--ease);
+}
+.tile-wrap:hover .tile{opacity:.92;transform:translateY(-4px)}
+.tile-wrap.active .tile{
+  width:142px;height:142px;border-radius:28px;
+  opacity:1;border-color:rgba(255,255,255,.94);
+  box-shadow:
+    0 26px 56px rgba(0,0,0,.8),
+    0 0 0 2px rgba(255,255,255,.16),
+    0 0 42px color-mix(in srgb, var(--accent) 44%, transparent);
+  animation:tileBreathe 4.2s ease-in-out infinite;
+}
+@keyframes tileBreathe{
+  0%,100%{transform:translateY(0)}
+  50%{transform:translateY(-3px)}
+}
+.tile-wrap.active .tile::before{
+  content:"";position:absolute;inset:0;border-radius:inherit;
+  background:linear-gradient(135deg,
+    rgba(255,255,255,.22) 0%, transparent 45%, transparent 100%);
+  pointer-events:none;
+}
+.tile-wrap.active .tile::after{
+  content:"";position:absolute;top:-50%;left:-120%;width:55%;height:200%;
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.28),transparent);
+  transform:rotate(24deg);
+  animation:tileShimmer 5.5s ease-in-out infinite;
+  pointer-events:none;
+}
+@keyframes tileShimmer{
+  0%,65%{left:-120%}
+  100%{left:150%}
+}
+.tile-star{
+  position:absolute;top:7px;right:7px;width:20px;height:20px;
+  border-radius:50%;background:rgba(0,0,0,.74);color:var(--gold);
+  font-size:10px;display:grid;place-items:center;
+  backdrop-filter:blur(6px);
+}
+.tile-label{
+  position:absolute;left:158px;bottom:12px;
+  font-size:17px;font-weight:500;white-space:nowrap;
+  opacity:0;transform:translate3d(-12px,0,0);
+  transition:opacity .42s ease, transform .62s var(--ease);
+  pointer-events:none;text-shadow:0 3px 16px rgba(0,0,0,.92);
+}
+.tile-wrap.active .tile-label{opacity:1;transform:translate3d(0,0,0)}
+
+/* ===== HERO ===== */
+.hero{
+  position:absolute;left:52px;bottom:62px;max-width:650px;
+}
+.hero.enter .hero-meta   {animation:heroIn .65s var(--ease) 0s    both}
+.hero.enter h2           {animation:heroIn .65s var(--ease) .07s  both}
+.hero.enter p            {animation:heroIn .65s var(--ease) .14s  both}
+.hero.enter .hero-actions{animation:heroIn .65s var(--ease) .21s both}
+@keyframes heroIn{
+  from{opacity:0;transform:translate3d(0,16px,0);filter:blur(4px)}
+  to  {opacity:1;transform:translate3d(0,0,0);filter:blur(0)}
+}
+.hero-meta{
+  display:flex;gap:12px;align-items:center;
+  font-size:12px;letter-spacing:1.2px;text-transform:uppercase;
+  color:var(--text-dim);margin-bottom:14px;
+}
+.badge{
+  padding:3px 11px;border-radius:6px;
+  border:1px solid rgba(255,255,255,.3);color:#fff;
+  font-size:10px;font-weight:700;background:rgba(255,255,255,.1);
+  backdrop-filter:blur(8px);
+}
+.badge.ok{
+  border-color:rgba(48,209,88,.5);color:var(--green);
+  background:rgba(48,209,88,.14);
+}
+.hero h2{
+  font-size:clamp(38px,5vw,66px);font-weight:300;
+  line-height:1.02;letter-spacing:-1px;margin-bottom:14px;
+  text-shadow:
+    0 8px 32px rgba(0,0,0,.62),
+    0 0 54px color-mix(in srgb, var(--accent) 24%, transparent);
+}
+.hero p{
+  font-size:15.5px;line-height:1.58;color:var(--text-dim);
+  margin-bottom:28px;max-width:520px;font-weight:300;
+}
+.hero-actions{display:flex;gap:12px;flex-wrap:wrap}
+
+.hero-card{
+  position:absolute;right:52px;bottom:62px;min-width:220px;
+  background:rgba(13,17,28,.58);
+  border:1px solid rgba(255,255,255,.14);
+  backdrop-filter:blur(26px);border-radius:22px;
+  padding:18px 24px;
+  box-shadow:0 22px 48px rgba(0,0,0,.44);
+  transition:transform .4s var(--spring), border-color .35s ease;
+}
+.hero-card:hover{transform:translateY(-3px);border-color:rgba(255,255,255,.28)}
+.hero-card small{
+  display:block;font-size:11px;text-transform:uppercase;
+  letter-spacing:.9px;color:var(--text-dim);margin-bottom:6px;
+}
+.hero-card strong{font-size:20px;font-weight:400}
+
+/* ===== КАСКАДНОЕ ПОЯВЛЕНИЕ КАРТОЧЕК ===== */
+@keyframes cardRise{
+  from{opacity:0;transform:translate3d(0,18px,0) scale(.97)}
+  to  {opacity:1;transform:translate3d(0,0,0) scale(1)}
+}
+.stagger{animation:cardRise .55s var(--ease) both}
+
+/* ===== SCROLL VIEW ===== */
+.scroll-view{height:100%;overflow-y:auto;padding:12px 52px 36px}
+.scroll-view::-webkit-scrollbar{width:6px}
+.scroll-view::-webkit-scrollbar-thumb{background:rgba(255,255,255,.14);border-radius:99px}
+.view-head{
+  display:flex;justify-content:space-between;align-items:center;
+  gap:16px;flex-wrap:wrap;margin-bottom:24px;
+}
+.hub-grid{
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;
+}
+.card{
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:22px;padding:22px;backdrop-filter:blur(24px);
+  display:flex;flex-direction:column;justify-content:space-between;
+  min-height:168px;
+  transition:background .25s ease, border-color .25s ease, transform .35s var(--spring), box-shadow .35s ease;
+}
+.card:hover{
+  background:var(--surface-hover);
+  border-color:var(--border-bright);
+  transform:translateY(-4px);
+  box-shadow:0 18px 38px rgba(0,0,0,.42);
+}
+.card.span-2{grid-column:span 2}
+.card-head{
+  display:flex;justify-content:space-between;
+  font-size:12.5px;color:var(--text-dim);
+}
+.card-val{font-size:28px;font-weight:300;margin:12px 0 6px}
+.card-foot{font-size:13px;color:var(--text-dim)}
+.recent-grid{
+  display:grid;grid-template-columns:repeat(auto-fill,minmax(156px,1fr));
+  gap:12px;margin-top:12px;
+}
+.recent-item{
+  background:rgba(255,255,255,.05);border:1px solid var(--border);
+  border-radius:14px;overflow:hidden;cursor:pointer;
+  transition:border-color .22s ease, transform .35s var(--spring), box-shadow .3s ease;
+}
+.recent-item:hover{
+  border-color:#fff;transform:translateY(-4px);
+  box-shadow:0 12px 26px rgba(0,0,0,.45);
+}
+.recent-thumb{height:78px;background:#141824 center/cover no-repeat}
+.recent-meta{padding:9px 10px;font-size:12.5px}
+.recent-meta span{display:block;font-size:11px;color:var(--text-dim);margin-top:2px}
+
+/* ===== БИБЛИОТЕКА / ХАБЫ ===== */
+.tabs{display:flex;gap:10px;flex-wrap:wrap}
+.tab{
+  padding:9px 20px;border-radius:999px;
+  border:1px solid var(--border);background:rgba(255,255,255,.05);
+  color:var(--text-dim);cursor:pointer;
+  transition:background .22s ease, color .22s ease, border-color .22s ease, transform .32s var(--spring);
+}
+.tab:hover{transform:translateY(-2px);color:#fff}
+.tab.active{
+  background:#fff;color:#060911;border-color:#fff;font-weight:600;
+  box-shadow:0 8px 22px rgba(255,255,255,.2);
+}
+.lib-grid{
+  display:grid;grid-template-columns:repeat(auto-fill,minmax(238px,1fr));
+  gap:20px;
+}
+.lib-card{
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:20px;overflow:hidden;
+  display:flex;flex-direction:column;backdrop-filter:blur(20px);
+  transition:border-color .25s ease, transform .38s var(--spring), box-shadow .35s ease;
+}
+.lib-card:hover{
+  border-color:var(--border-bright);
+  transform:translateY(-6px);
+  box-shadow:0 22px 44px rgba(0,0,0,.52), 0 0 28px color-mix(in srgb, var(--accent) 18%, transparent);
+}
+.lib-cover{
+  height:132px;background:#141824 center/cover no-repeat;
+  transition:transform .55s var(--ease);
+}
+.lib-card:hover .lib-cover{transform:scale(1.06)}
+.lib-cover-wrap{overflow:hidden;position:relative}
+.lib-body{padding:15px;display:flex;flex-direction:column;gap:8px;flex:1}
+.lib-body p{font-size:12px;line-height:1.45;color:var(--text-dim);margin:2px 0 6px}
+.lib-actions{display:flex;gap:8px;margin-top:auto}
+.lib-actions button{
+  flex:1;height:36px;border-radius:999px;
+  border:1px solid var(--border);background:rgba(255,255,255,.08);
+  cursor:pointer;font-size:12px;
+  transition:background .2s ease, transform .3s var(--spring);
+}
+.lib-actions button:hover{background:rgba(255,255,255,.18);transform:scale(1.03)}
+.lib-actions .primary{
+  background:#fff;color:#060911;border-color:#fff;font-weight:600;
 }
 
+/* ===== ФУТЕР ===== */
+.footer{
+  position:fixed;left:52px;right:52px;bottom:16px;
+  display:flex;justify-content:space-between;
+  font-size:12px;color:var(--text-dim);z-index:35;
+}
+.hints{display:flex;gap:16px;flex-wrap:wrap;align-items:center}
+.hints>span{display:inline-flex;align-items:center;gap:6px}
+
+/* ===== МОДАЛКИ ===== */
+.modal{
+  position:fixed;inset:0;z-index:150;
+  background:rgba(2,4,10,.78);backdrop-filter:blur(26px);
+  display:flex;align-items:center;justify-content:center;padding:20px;
+  opacity:0;pointer-events:none;
+  transition:opacity .32s var(--ease);
+}
+.modal.open{opacity:1;pointer-events:auto}
+.sheet,.dialog{
+  transform:translateY(18px) scale(.96);
+  transition:transform .42s var(--spring);
+}
+.modal.open .sheet,.modal.open .dialog{transform:translateY(0) scale(1)}
+
+.sheet{
+  width:min(940px,100%);height:min(580px,86vh);
+  background:rgba(10,14,24,.94);
+  border:1px solid var(--border-bright);border-radius:26px;
+  display:grid;grid-template-columns:236px 1fr;overflow:hidden;
+  box-shadow:0 36px 90px rgba(0,0,0,.68);
+}
+.sheet-nav{
+  background:rgba(5,8,15,.72);border-right:1px solid var(--border);
+  padding:22px 14px;display:flex;flex-direction:column;gap:6px;
+}
+.sheet-cat{
+  padding:12px 16px;border-radius:14px;color:var(--text-dim);
+  cursor:pointer;transition:background .22s ease, color .22s ease, transform .28s var(--spring);
+}
+.sheet-cat.active,.sheet-cat:hover{
+  background:rgba(255,255,255,.12);color:#fff;transform:translateX(3px);
+}
+.sheet-body{padding:26px 30px;overflow-y:auto}
+.sheet-head{
+  display:flex;justify-content:space-between;align-items:center;
+  margin-bottom:18px;
+}
+.row{
+  display:flex;justify-content:space-between;align-items:center;
+  gap:16px;padding:16px 0;border-bottom:1px solid rgba(255,255,255,.08);
+}
+.row small{display:block;color:var(--text-dim);margin-top:3px}
+.range{width:180px;accent-color:var(--accent);cursor:pointer}
+.dialog{
+  width:min(470px,100%);background:rgba(10,14,24,.96);
+  border:1px solid var(--border-bright);border-radius:24px;padding:28px;
+  box-shadow:0 36px 90px rgba(0,0,0,.68);
+}
+.dialog p{color:var(--text-dim);font-size:13.5px;margin:8px 0 16px}
+.input{
+  width:100%;padding:13px 16px;border-radius:14px;
+  background:rgba(255,255,255,.06);border:1px solid var(--border);
+  outline:none;margin-bottom:16px;
+  transition:border-color .2s ease;
+}
+.input:focus{border-color:color-mix(in srgb, var(--accent) 80%, #fff)}
+.dialog-actions{display:flex;justify-content:flex-end;gap:10px}
+.toggle{
+  width:50px;height:28px;border-radius:999px;
+  background:rgba(255,255,255,.18);position:relative;
+  cursor:pointer;border:0;transition:background .25s ease;
+}
+.toggle::after{
+  content:"";position:absolute;left:3px;top:3px;
+  width:22px;height:22px;border-radius:50%;background:#fff;
+  box-shadow:0 2px 6px rgba(0,0,0,.35);
+  transition:transform .3s var(--spring);
+}
+.toggle.on{background:var(--accent)}
+.toggle.on::after{transform:translateX(22px)}
+
+#toast{
+  position:fixed;top:88px;left:50%;
+  transform:translate(-50%,-16px) scale(.94);
+  padding:11px 22px;border-radius:999px;
+  background:rgba(12,18,30,.94);border:1px solid var(--border-bright);
+  backdrop-filter:blur(18px);
+  font-size:13px;opacity:0;pointer-events:none;z-index:350;
+  box-shadow:0 16px 36px rgba(0,0,0,.5);
+  transition:opacity .25s ease, transform .38s var(--spring);
+}
+#toast.show{opacity:1;transform:translate(-50%,0) scale(1)}
+
+/* ===== СЕКРЕТНЫЙ КОМПАС-3D ===== */
+#bossScreen{
+  position:fixed;inset:0;z-index:9999;background:#1e242b;
+  color:#d8e0e8;display:none;flex-direction:column;
+  font-family:"Segoe UI",Roboto,Arial,sans-serif;user-select:none;
+}
+#bossScreen.active{display:flex}
+.cad-titlebar{
+  height:32px;padding:0 12px;background:#14191f;
+  border-bottom:1px solid #2e3742;
+  display:flex;align-items:center;justify-content:space-between;
+  font-size:12px;
+}
+.cad-tabs{display:flex;gap:6px;align-items:center}
+.cad-tab{
+  padding:4px 12px;background:#262f3a;border:1px solid #384452;
+  border-bottom:none;border-radius:6px 6px 0 0;color:#eef3f8;
+}
+.cad-status-pill{font-size:11px;color:#9fb0c2;cursor:pointer}
+.cad-ribbon{
+  height:44px;padding:0 12px;background:#232a33;
+  border-bottom:1px solid #343f4c;
+  display:flex;align-items:center;gap:8px;font-size:12px;
+  overflow-x:auto;
+}
+.cad-tool{
+  padding:5px 10px;border-radius:4px;background:#2d3642;
+  border:1px solid #3f4b5a;white-space:nowrap;
+}
+.cad-tool.active{border-color:#4da3ff;background:#1d3550;color:#fff}
+.cad-workspace{
+  flex:1;min-height:0;display:grid;
+  grid-template-columns:210px 1fr 220px;
+}
+.cad-panel{
+  background:#1a2027;border-right:1px solid #2e3742;
+  padding:10px;font-size:12px;
+  display:flex;flex-direction:column;gap:8px;
+}
+.cad-panel.right{border-right:none;border-left:1px solid #2e3742}
+.cad-panel-title{
+  font-size:11px;text-transform:uppercase;letter-spacing:.7px;
+  color:#8b9bb0;padding-bottom:6px;border-bottom:1px solid #2c3540;
+}
+.cad-tree-item{padding:4px 6px;border-radius:4px;color:#cbd5e1}
+.cad-tree-item.sub{padding-left:18px;color:#94a3b8}
+.cad-viewport{position:relative;background:#2b333d;overflow:hidden}
+#cadCanvas{width:100%;height:100%;display:block}
+.cad-statusbar{
+  height:26px;padding:0 12px;background:#14191f;
+  border-top:1px solid #2e3742;
+  display:flex;align-items:center;justify-content:space-between;
+  font-size:11px;color:#93a4b8;font-variant-numeric:tabular-nums;
+}
+
+/* ===== АДАПТИВ ===== */
+@media (max-width:900px){
+  .cad-workspace{grid-template-columns:1fr}
+  .cad-panel{display:none}
+  .topbar{padding:0 20px}
+  .nav{gap:16px}
+  .nav-item{font-size:14px}
+  .clock{display:none}
+  .carousel{padding:16px 20px 18px}
+  .hero{left:20px;bottom:42px;max-width:calc(100% - 40px)}
+  .hero-card{display:none}
+  .scroll-view{padding:12px 20px 34px}
+  .hub-grid{grid-template-columns:1fr}
+  .card.span-2{grid-column:span 1}
+  .footer{left:20px;right:20px}
+  #searchBox{right:20px}
+  .sheet{grid-template-columns:1fr}
+  .sheet-nav{
+    flex-direction:row;overflow-x:auto;
+    border-right:none;border-bottom:1px solid var(--border);
+  }
+  #boot{padding:24px 20px}
+}
 </style>
 </head>
 <body>
 
+<!-- ===== ЗАСТАВКА ===== -->
 <section id="intro">
-    <canvas id="introCanvas"></canvas>
-    <div class="intro-logo">
-        <div class="intro-mark">V</div>
-        <div class="intro-title">Vion OS</div>
-        <div class="intro-sub">Console Launcher</div>
-    </div>
-    <button id="skipIntro">Пропустить</button>
+  <canvas id="introCanvas"></canvas>
+  <div class="intro-logo">
+    <div class="intro-mark">V</div>
+    <div class="intro-title">Vion OS</div>
+    <div class="intro-sub">Next-Gen Launcher</div>
+  </div>
+  <button id="skipIntro">Пропустить</button>
 </section>
 
+<!-- ===== ФОНОВЫЕ СЛОИ ===== -->
 <div class="bg-tint" id="bgTint"></div>
-<canvas id="particles"></canvas>
+<div class="bg-aurora"></div>
 <div class="bg-layer" id="bg0"></div>
 <div class="bg-layer" id="bg1"></div>
+<div class="bg-grid"></div>
+<canvas id="particles"></canvas>
+<div class="bg-edge" id="bgEdge"></div>
 <div class="bg-vignette"></div>
 
+<!-- ===== ПРОФИЛИ ===== -->
 <section id="boot">
-    <div class="boot-top">
-        <span>PS Launcher Simulator</span>
-        <span id="bootClock">00:00</span>
-    </div>
-    <div class="boot-center">
-        <h1>Welcome Back to PS Launcher Simulator</h1>
-        <p>Who's using this controller?</p>
-        <div class="boot-users" id="bootUsers"></div>
-    </div>
-    <div class="boot-foot">
-        <span><span class="sym">○</span> Options</span>
-        <span><span class="keycap">Enter</span> Select</span>
-    </div>
+  <div class="boot-top">
+    <span>Vion OS · PS Launcher</span>
+    <span id="bootClock">00:00</span>
+  </div>
+  <div class="boot-center">
+    <h1>Welcome Back to Vion OS</h1>
+    <p>Who's using this controller?</p>
+    <div class="boot-users" id="bootUsers"></div>
+  </div>
+  <div class="boot-foot">
+    <span><span class="sym">○</span> Options</span>
+    <span><span class="keycap">Enter</span> Select</span>
+  </div>
 </section>
 
+<!-- ===== ОСНОВНОЙ ИНТЕРФЕЙС ===== -->
 <div id="app">
-    <header class="topbar">
-        <nav class="nav" id="mainNav">
-            <div class="nav-item active" data-view="games">Games</div>
-            <div class="nav-item" data-view="media">Media</div>
-            <div class="nav-item" data-view="explore">Explore</div>
-            <div class="nav-item" data-view="library">Library</div>
-        </nav>
-        <div class="top-right">
-            <button class="icon-btn" id="btnSearch" title="Поиск (/)">
-                <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><line x1="20" y1="20" x2="16.2" y2="16.2"/></svg>
-            </button>
-            <button class="icon-btn" id="btnDownloads" title="Downloads">
-                <svg viewBox="0 0 24 24"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
-            </button>
-            <button class="icon-btn" id="btnGallery" title="Media Gallery">
-                <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="m21 15-5-5L5 20"/></svg>
-            </button>
-            <button class="icon-btn" id="btnSettings" title="Settings">
-                <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-            </button>
-            <div class="user-pill" id="userBadge" title="Сменить профиль">P</div>
-            <div class="clock" id="clock">00:00</div>
-        </div>
-    </header>
-
-    <div id="searchBox">
-        <input id="searchInput" type="search" placeholder="Название или жанр..." autocomplete="off">
+  <header class="topbar">
+    <nav class="nav" id="mainNav">
+      <div class="nav-item active" data-view="games">Games</div>
+      <div class="nav-item" data-view="media">Media</div>
+      <div class="nav-item" data-view="hubs">GitHub Hubs</div>
+      <div class="nav-item" data-view="explore">Explore</div>
+      <div class="nav-item" data-view="library">Library</div>
+    </nav>
+    <div class="top-right">
+      <button class="icon-btn" id="btnSearch" title="Поиск (/)">
+        <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><line x1="20" y1="20" x2="16.2" y2="16.2"/></svg>
+      </button>
+      <button class="icon-btn" id="btnDownloads" title="Downloads">
+        <svg viewBox="0 0 24 24"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
+      </button>
+      <button class="icon-btn" id="btnGallery" title="Media Gallery">
+        <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="m21 15-5-5L5 20"/></svg>
+      </button>
+      <button class="icon-btn" id="btnSettings" title="Settings">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      </button>
+      <button class="icon-btn" id="btnFullscreen" title="Полный экран (F11)">
+        <svg viewBox="0 0 24 24" class="fs-in"><path d="M4 9V4h5"/><path d="M20 9V4h-5"/><path d="M4 15v5h5"/><path d="M20 15v5h-5"/></svg>
+        <svg viewBox="0 0 24 24" class="fs-out"><path d="M9 4v5H4"/><path d="M15 4v5h5"/><path d="M9 20v-5H4"/><path d="M15 20v-5h5"/></svg>
+      </button>
+      <div class="user-pill" id="userBadge" title="Сменить профиль">P</div>
+      <div class="clock" id="clock">00:00</div>
     </div>
+  </header>
 
-    <section class="view active" id="viewShowcase">
-        <div class="carousel" id="carousel">
-            <div class="track" id="track"></div>
-        </div>
-        <div class="hero" id="hero">
-            <div class="hero-meta">
-                <span class="badge" id="heroBadge"></span>
-                <span id="heroGenre"></span>
-                <span id="heroCounter"></span>
-            </div>
-            <h2 id="heroTitle"></h2>
-            <p id="heroDesc"></p>
-            <div class="hero-actions">
-                <button class="btn-primary" id="btnPlay">Play</button>
-                <button class="btn-secondary" id="btnFav" title="Избранное (F)">☆</button>
-            </div>
-        </div>
-        <aside class="hero-card">
-            <small>Launch Mode</small>
-            <strong id="heroMode">Web Browser</strong>
-        </aside>
-    </section>
+  <div id="searchBox">
+    <input id="searchInput" type="search" placeholder="Название или жанр..." autocomplete="off">
+  </div>
 
-    <section class="view" id="viewExplore">
-        <div class="scroll-view">
-            <div class="view-head">
-                <div>
-                    <h2 id="hubTitle">Player 1</h2>
-                    <p>Welcome Hub · Локальная история и настройки</p>
-                </div>
-                <button class="btn-secondary" id="btnBackGames">К играм</button>
-            </div>
-            <div class="hub-grid">
-                <div class="card span-2">
-                    <div class="card-head"><span>Recently Played</span><span class="badge" id="recentCount">0</span></div>
-                    <div class="recent-grid" id="recentGrid"></div>
-                </div>
-                <div class="card">
-                    <div class="card-head"><span>Controller</span><span class="badge ok" id="inputBadge">Keyboard</span></div>
-                    <div class="card-val" id="inputName">Клавиатура</div>
-                    <div class="card-foot">Gamepad API подключается автоматически</div>
-                </div>
-                <div class="card">
-                    <div class="card-head"><span>Library</span><span class="badge" id="catalogCount">0</span></div>
-                    <div class="card-val" id="favCount">0 в избранном</div>
-                    <div class="card-foot">Сохранение в localStorage</div>
-                </div>
-                <div class="card span-2">
-                    <div class="card-head"><span>Audio Feedback</span><span class="badge" id="soundBadge">On</span></div>
-                    <div class="card-foot" style="margin-top:12px;">
-                        <button class="btn-secondary" id="btnToggleSound">Переключить звук и музыку</button>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </section>
+  <section class="view active" id="viewShowcase">
+    <div class="carousel" id="carousel">
+      <div class="track" id="track"></div>
+    </div>
+    <div class="hero" id="hero">
+      <div class="hero-meta">
+        <span class="badge" id="heroBadge"></span>
+        <span id="heroGenre"></span>
+        <span id="heroCounter"></span>
+      </div>
+      <h2 id="heroTitle"></h2>
+      <p id="heroDesc"></p>
+      <div class="hero-actions">
+        <button class="btn-primary" id="btnPlay">Play</button>
+        <button class="btn-secondary" id="btnFav" title="Избранное (F)">☆</button>
+      </div>
+    </div>
+    <aside class="hero-card">
+      <small>Launch Mode</small>
+      <strong id="heroMode">Web Browser</strong>
+    </aside>
+  </section>
 
-    <section class="view" id="viewLibrary">
-        <div class="scroll-view">
-            <div class="view-head">
-                <div>
-                    <h2>Game Library</h2>
-                    <p>Коллекция, избранное и медиа</p>
-                </div>
-                <div class="tabs" id="libTabs">
-                    <button class="tab active" data-tab="games">Your Collection</button>
-                    <button class="tab" data-tab="favorites">Favorites</button>
-                    <button class="tab" data-tab="media">Media</button>
-                </div>
-            </div>
-            <div class="lib-grid" id="libGrid"></div>
+  <section class="view" id="viewExplore">
+    <div class="scroll-view">
+      <div class="view-head">
+        <div>
+          <h2 id="hubTitle">Player 1</h2>
+          <p>Welcome Hub · Локальная история и настройки</p>
         </div>
-    </section>
+        <button class="btn-secondary" id="btnBackGames">К играм</button>
+      </div>
+      <div class="hub-grid">
+        <div class="card span-2 stagger" style="animation-delay:.05s">
+          <div class="card-head"><span>Recently Played</span><span class="badge" id="recentCount">0</span></div>
+          <div class="recent-grid" id="recentGrid"></div>
+        </div>
+        <div class="card stagger" style="animation-delay:.12s">
+          <div class="card-head"><span>Controller</span><span class="badge ok" id="inputBadge">Keyboard</span></div>
+          <div class="card-val" id="inputName">Клавиатура</div>
+          <div class="card-foot">Gamepad API подключается автоматически</div>
+        </div>
+        <div class="card stagger" style="animation-delay:.18s">
+          <div class="card-head"><span>Library</span><span class="badge" id="catalogCount">0</span></div>
+          <div class="card-val" id="favCount">0 в избранном</div>
+          <div class="card-foot">Сохранение в localStorage</div>
+        </div>
+        <div class="card span-2 stagger" style="animation-delay:.24s">
+          <div class="card-head"><span>Audio Feedback</span><span class="badge" id="soundBadge">On</span></div>
+          <div class="card-foot" style="margin-top:12px;">
+            <button class="btn-secondary" id="btnToggleSound">Переключить звук и музыку</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
 
-    <footer class="footer">
-        <div class="hints">
-            <span><span class="sym">△</span> Поиск</span>
-            <span><span class="sym">□</span> <span class="keycap">F</span> Избранное</span>
-            <span><span class="sym">○</span> Назад</span>
-            <span><span class="sym">×</span> Запуск</span>
-            <span><span class="keycap">Q</span><span class="keycap">E</span> Вкладки</span>
+  <section class="view" id="viewLibrary">
+    <div class="scroll-view">
+      <div class="view-head">
+        <div>
+          <h2>Game Library</h2>
+          <p>Коллекция, избранное и медиа</p>
         </div>
-        <span id="footerHub" style="cursor:pointer;">↓ Welcome Hub</span>
-    </footer>
+        <div class="tabs" id="libTabs">
+          <button class="tab active" data-tab="games">Your Collection</button>
+          <button class="tab" data-tab="favorites">Favorites</button>
+          <button class="tab" data-tab="media">Media</button>
+        </div>
+      </div>
+      <div class="lib-grid" id="libGrid"></div>
+    </div>
+  </section>
+
+  <section class="view" id="viewHubs">
+    <div class="scroll-view">
+      <div class="view-head">
+        <div>
+          <h2>GitHub Hubs</h2>
+          <p>Браузерные игры с открытым исходным кодом · демо и репозитории</p>
+        </div>
+        <button class="btn-secondary" id="btnBackGamesFromHubs">К играм</button>
+      </div>
+      <div class="lib-grid" id="hubsGrid"></div>
+    </div>
+  </section>
+
+  <footer class="footer">
+    <div class="hints">
+      <span><span class="sym">△</span> Поиск</span>
+      <span><span class="sym">□</span> <span class="keycap">F</span> Избранное</span>
+      <span><span class="sym">○</span> Назад</span>
+      <span><span class="sym">×</span> Запуск</span>
+      <span><span class="keycap">Q</span><span class="keycap">E</span> Вкладки</span>
+    </div>
+    <span id="footerHub" style="cursor:pointer;">↓ Welcome Hub</span>
+  </footer>
 </div>
 
+<!-- ===== МОДАЛКИ ===== -->
 <div class="modal" id="settingsModal">
-    <div class="sheet">
-        <aside class="sheet-nav" id="settingsNav">
-            <div class="sheet-cat active" data-cat="system">System</div>
-            <div class="sheet-cat" data-cat="audio">Audio & Visual</div>
-            <div class="sheet-cat" data-cat="controls">Controls</div>
-        </aside>
-        <div class="sheet-body">
-            <div class="sheet-head">
-                <h3 id="settingsTitle">System</h3>
-                <button class="chip" id="closeSettings">Закрыть</button>
-            </div>
-            <div id="settingsRows"></div>
-        </div>
+  <div class="sheet">
+    <aside class="sheet-nav" id="settingsNav">
+      <div class="sheet-cat active" data-cat="system">System</div>
+      <div class="sheet-cat" data-cat="audio">Audio & Visual</div>
+      <div class="sheet-cat" data-cat="controls">Controls</div>
+    </aside>
+    <div class="sheet-body">
+      <div class="sheet-head">
+        <h3 id="settingsTitle">System</h3>
+        <button class="chip" id="closeSettings">Закрыть</button>
+      </div>
+      <div id="settingsRows"></div>
     </div>
+  </div>
 </div>
 
 <div class="modal" id="infoModal">
-    <div class="dialog">
-        <h3 id="infoTitle"></h3>
-        <p id="infoDesc"></p>
-        <div class="dialog-actions"><button class="chip" id="closeInfo">Закрыть</button></div>
-    </div>
+  <div class="dialog">
+    <h3 id="infoTitle"></h3>
+    <p id="infoDesc"></p>
+    <div class="dialog-actions"><button class="chip" id="closeInfo">Закрыть</button></div>
+  </div>
 </div>
 
 <div class="modal" id="userModal">
-    <div class="dialog">
-        <h3>Add User</h3>
-        <p>Профиль сохранится локально в браузере.</p>
-        <input class="input" id="userInput" type="text" maxlength="18" placeholder="Имя профиля">
-        <div class="dialog-actions">
-            <button class="chip" id="cancelUser">Отмена</button>
-            <button class="btn-primary" id="saveUser" style="height:36px;padding:0 20px;font-size:13px;">Создать</button>
-        </div>
+  <div class="dialog">
+    <h3>Add User</h3>
+    <p>Профиль сохранится локально в браузере.</p>
+    <input class="input" id="userInput" type="text" maxlength="18" placeholder="Имя профиля">
+    <div class="dialog-actions">
+      <button class="chip" id="cancelUser">Отмена</button>
+      <button class="btn-primary" id="saveUser" style="height:38px;padding:0 22px;font-size:13px;">Создать</button>
     </div>
+  </div>
 </div>
 
 <div id="toast"></div>
 
+<!-- ===== СЕКРЕТНЫЙ КОМПАС-3D ===== -->
 <div id="bossScreen" aria-hidden="true">
-    <div class="cad-titlebar">
-        <div class="cad-tabs">
-            <span>КОМПАС-3D v22</span>
-            <div class="cad-tab">Фланец_М12.cdw*</div>
-        </div>
-        <span class="cad-status-pill" id="bossExitBadge">A4 · M 1:1</span>
+  <div class="cad-titlebar">
+    <div class="cad-tabs">
+      <span>КОМПАС-3D v22</span>
+      <div class="cad-tab">Фланец_М12.cdw*</div>
     </div>
-    <div class="cad-ribbon">
-        <span class="cad-tool active">Отрезок</span>
-        <span class="cad-tool">Окружность</span>
-        <span class="cad-tool">Осевая линия</span>
-        <span class="cad-tool">Авторазмер</span>
-        <span class="cad-tool">Штриховка</span>
-        <span class="cad-tool">Технические требования</span>
+    <span class="cad-status-pill" id="bossExitBadge">A4 · M 1:1</span>
+  </div>
+  <div class="cad-ribbon">
+    <span class="cad-tool active">Отрезок</span>
+    <span class="cad-tool">Окружность</span>
+    <span class="cad-tool">Осевая линия</span>
+    <span class="cad-tool">Авторазмер</span>
+    <span class="cad-tool">Штриховка</span>
+    <span class="cad-tool">Технические требования</span>
+  </div>
+  <div class="cad-workspace">
+    <aside class="cad-panel">
+      <div class="cad-panel-title">Дерево чертежа</div>
+      <div class="cad-tree-item">Лист 1 (A4)</div>
+      <div class="cad-tree-item sub">Вид 1 — Главный вид</div>
+      <div class="cad-tree-item sub">Вид 2 — Разрез А-А</div>
+      <div class="cad-tree-item sub">Слой 1: Контур</div>
+      <div class="cad-tree-item sub">Слой 2: Осевые</div>
+      <div class="cad-tree-item sub">Слой 3: Размеры</div>
+    </aside>
+    <div class="cad-viewport">
+      <canvas id="cadCanvas"></canvas>
     </div>
-    <div class="cad-workspace">
-        <aside class="cad-panel">
-            <div class="cad-panel-title">Дерево чертежа</div>
-            <div class="cad-tree-item">Лист 1 (A4)</div>
-            <div class="cad-tree-item sub">Вид 1 — Главный вид</div>
-            <div class="cad-tree-item sub">Вид 2 — Разрез А-А</div>
-            <div class="cad-tree-item sub">Слой 1: Контур</div>
-            <div class="cad-tree-item sub">Слой 2: Осевые</div>
-            <div class="cad-tree-item sub">Слой 3: Размеры</div>
-        </aside>
-        <div class="cad-viewport">
-            <canvas id="cadCanvas"></canvas>
-        </div>
-        <aside class="cad-panel right">
-            <div class="cad-panel-title">Свойства</div>
-            <div class="cad-tree-item">Тип: Окружность</div>
-            <div class="cad-tree-item">Центр X: 0.00 мм</div>
-            <div class="cad-tree-item">Центр Y: 0.00 мм</div>
-            <div class="cad-tree-item">Диаметр: Ø48.00</div>
-            <div class="cad-tree-item">Стиль: Основная</div>
-        </aside>
-    </div>
-    <div class="cad-statusbar">
-        <span id="cadCoords">X: 0.00  Y: 0.00</span>
-        <span>Ортогональное черчение: ВКЛ · Привязка: ЦЕНТР</span>
-    </div>
-</div>
-
-    <div class="boss-readout">
-        <div class="boss-deg" id="bossDeg">000°</div>
-        <div class="boss-dir" id="bossDir">North</div>
-    </div>
-    <div class="boss-coords">55.7558° N, 37.6173° E · Mag: 48.2 µT</div>
+    <aside class="cad-panel right">
+      <div class="cad-panel-title">Свойства</div>
+      <div class="cad-tree-item">Тип: Окружность</div>
+      <div class="cad-tree-item">Центр X: 0.00 мм</div>
+      <div class="cad-tree-item">Центр Y: 0.00 мм</div>
+      <div class="cad-tree-item">Диаметр: Ø48.00</div>
+      <div class="cad-tree-item">Стиль: Основная</div>
+    </aside>
+  </div>
+  <div class="cad-statusbar">
+    <span id="cadCoords">X: 0.00  Y: 0.00</span>
+    <span>Ортогональное черчение: ВКЛ · Привязка: ЦЕНТР</span>
+  </div>
 </div>
 
 <script>
+/* ===== КАТАЛОГ ===== */
 const CATALOG = {
-    games: [
-        { title: 'Minecraft Classic', genre: 'SANDBOX', badge: 'WEB', theme: '#1b5e20', desc: 'Классическая браузерная версия Minecraft.', url: 'https://classic.minecraft.net', icon: './images/minecraft.jpg', bg: './images/bg_minecraft.jpg', fallback: 'https://images.unsplash.com/photo-1587573089734-09cb69c0f2b4?w=1600&q=85' },
-        { title: 'Krunker.io', genre: 'FPS', badge: 'MULTIPLAYER', theme: '#b45309', desc: 'Браузерный шутер от первого лица.', url: 'https://krunker.io', icon: './images/krunker.jpg', bg: './images/bg_krunker.jpg', fallback: 'https://images.unsplash.com/photo-1550745165-9bc0b252726f?w=1600&q=85' },
-        { title: 'Slow Roads', genre: 'DRIVING', badge: 'ZEN', theme: '#0f766e', desc: 'Бесконечное вождение с процедурной генерацией трассы.', url: 'https://slowroads.io', icon: './images/slowroads.jpg', bg: './images/bg_slowroads.jpg', fallback: 'https://images.unsplash.com/photo-1503376780353-7e6692767b70?w=1600&q=85' },
-        { title: 'Drift Hunters', genre: 'RACING', badge: '3D', theme: '#991b1b', desc: '3D-симулятор дрифта с настройкой авто.', url: 'https://drift-hunters.co', icon: './images/drifthunters.jpg', bg: './images/bg_drifthunters.jpg', fallback: 'https://images.unsplash.com/photo-1492144534655-ae79c964c9d7?w=1600&q=85' },
-        { title: 'Shell Shockers', genre: 'FPS', badge: 'IO', theme: '#a16207', desc: 'Аренный шутер в браузере.', url: 'https://shellshock.io', icon: './images/shellshock.jpg', bg: './images/bg_shellshock.jpg', fallback: 'https://images.unsplash.com/photo-1511512578047-dfb367046420?w=1600&q=85' },
-        { title: 'Venge.io', genre: 'FPS', badge: 'HEROES', theme: '#6d28d9', desc: 'Онлайн-шутер с героями и способностями.', url: 'https://venge.io', icon: './images/venge.jpg', bg: './images/bg_venge.jpg', fallback: 'https://images.unsplash.com/photo-1552820728-8b83bb6b773f?w=1600&q=85' },
-        { title: 'PolyTrack', genre: 'RACING', badge: 'LOW-POLY', theme: '#0369a1', desc: 'Трассы на время с петлями и трамплинами.', url: 'https://polytrackgame.com', icon: './images/polytrack.jpg', bg: './images/bg_polytrack.jpg', fallback: 'https://images.unsplash.com/photo-1542751371-adc38448a05e?w=1600&q=85' },
-        { title: 'Smash Karts', genre: 'KARTING', badge: 'PARTY', theme: '#be123c', desc: 'Картинг с оружием и короткими раундами.', url: 'https://smashkarts.io', icon: './images/smashkarts.jpg', bg: './images/bg_smashkarts.jpg', fallback: 'https://images.unsplash.com/photo-1493711662062-fa541adb3fc8?w=1600&q=85' },
-        { title: 'Zombs Royale', genre: 'BATTLE ROYALE', badge: '2D', theme: '#15803d', desc: '2D королевская битва.', url: 'https://zombsroyale.io', icon: './images/zombsroyale.jpg', bg: './images/bg_zombsroyale.jpg', fallback: 'https://images.unsplash.com/photo-1593305841991-05c297ba4575?w=1600&q=85' },
-        { title: 'Gartic Phone', genre: 'PARTY', badge: 'CO-OP', theme: '#7e22ce', desc: 'Рисовальный испорченный телефон для компании.', url: 'https://garticphone.com', icon: './images/garticphone.jpg', bg: './images/bg_garticphone.jpg', fallback: 'https://images.unsplash.com/photo-1558981806-ec527fa84c39?w=1600&q=85' },
-        { title: 'Diep.io', genre: 'ACTION', badge: 'TANKS', theme: '#0e7490', desc: 'Арена танков с ветками прокачки.', url: 'https://diep.io', icon: './images/diepio.jpg', bg: './images/bg_diepio.jpg', fallback: 'https://images.unsplash.com/photo-1550745165-9bc0b252726f?w=1600&q=85' },
-        { title: 'Slither.io', genre: 'ARCADE', badge: 'CLASSIC', theme: '#be185d', desc: 'Многопользовательская аркада.', url: 'https://slither.io', icon: './images/slitherio.jpg', bg: './images/bg_slitherio.jpg', fallback: 'https://images.unsplash.com/photo-1511512578047-dfb367046420?w=1600&q=85' }
-    ],
-    media: [
-        { title: 'YouTube', genre: 'VIDEO', badge: '4K', theme: '#b91c1c', desc: 'Видео и трансляции.', url: 'https://www.youtube.com', icon: './images/youtube.jpg', bg: './images/bg_youtube.jpg', fallback: 'https://images.unsplash.com/photo-1611162617474-5b21e879e113?w=1600&q=85' },
-        { title: 'Twitch', genre: 'STREAMS', badge: 'LIVE', theme: '#6d28d9', desc: 'Прямые эфиры.', url: 'https://www.twitch.tv', icon: './images/twitch.jpg', bg: './images/bg_twitch.jpg', fallback: 'https://images.unsplash.com/photo-1542751371-adc38448a05e?w=1600&q=85' },
-        { title: 'Spotify Web', genre: 'MUSIC', badge: 'AUDIO', theme: '#15803d', desc: 'Музыка и плейлисты.', url: 'https://open.spotify.com', icon: './images/spotify.jpg', bg: './images/bg_spotify.jpg', fallback: 'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=1600&q=85' }
-    ]
+  games: [
+    { title:'Minecraft Classic', genre:'SANDBOX', badge:'WEB', theme:'#1b5e20', accent:'#4ade80', tint:['#0b2e13','#1b5e20'], desc:'Классическая браузерная версия Minecraft.', url:'https://eaglercraft.com/ru/play', icon:'./images/minecraft.jpg', bg:'./images/bg_minecraft.jpg', fallback:'https://images.unsplash.com/photo-1587573089734-09cb69c0f2b4?w=1600&q=85' },
+    { title:'Krunker.io', genre:'FPS', badge:'MULTIPLAYER', theme:'#9a3412', accent:'#fb923c', tint:['#3a1a05','#9a3412'], desc:'Браузерный шутер от первого лица.', url:'https://krunker.io', icon:'./images/krunker.jpg', bg:'./images/bg_krunker.jpg', fallback:'https://images.unsplash.com/photo-1550745165-9bc0b252726f?w=1600&q=85' },
+    { title:'Slow Roads', genre:'DRIVING', badge:'ZEN', theme:'#0f766e', accent:'#2dd4bf', tint:['#042f2e','#0f766e'], desc:'Бесконечное вождение с процедурной генерацией трассы.', url:'https://slowroads.io', icon:'./images/slowroads.jpg', bg:'./images/bg_slowroads.jpg', fallback:'https://images.unsplash.com/photo-1503376780353-7e6692767b70?w=1600&q=85' },
+    { title:'Drift Hunters', genre:'RACING', badge:'3D', theme:'#991b1b', accent:'#f87171', tint:['#3b0a0a','#991b1b'], desc:'3D-симулятор дрифта с настройкой авто.', url:'https://drift-hunters.co', icon:'./images/drifthunters.jpg', bg:'./images/bg_drifthunters.jpg', fallback:'https://images.unsplash.com/photo-1492144534655-ae79c964c9d7?w=1600&q=85' },
+    { title:'Shell Shockers', genre:'FPS', badge:'IO', theme:'#854d0e', accent:'#facc15', tint:['#3a2a05','#854d0e'], desc:'Аренный шутер в браузере.', url:'https://shellshock.io', icon:'./images/shellshock.jpg', bg:'./images/bg_shellshock.jpg', fallback:'https://images.unsplash.com/photo-1511512578047-dfb367046420?w=1600&q=85' },
+    { title:'Venge.io', genre:'FPS', badge:'HEROES', theme:'#5b21b6', accent:'#a78bfa', tint:['#2e1065','#5b21b6'], desc:'Онлайн-шутер с героями и способностями.', url:'https://venge.io', icon:'./images/venge.jpg', bg:'./images/bg_venge.jpg', fallback:'https://images.unsplash.com/photo-1552820728-8b83bb6b773f?w=1600&q=85' },
+    { title:'PolyTrack', genre:'RACING', badge:'LOW-POLY', theme:'#075985', accent:'#38bdf8', tint:['#082f49','#075985'], desc:'Трассы на время с петлями и трамплинами.', url:'https://polytrackgame.com', icon:'./images/polytrack.jpg', bg:'./images/bg_polytrack.jpg', fallback:'https://images.unsplash.com/photo-1542751371-adc38448a05e?w=1600&q=85' },
+    { title:'Smash Karts', genre:'KARTING', badge:'PARTY', theme:'#9f1239', accent:'#fb7185', tint:['#4c0519','#9f1239'], desc:'Картинг с оружием и короткими раундами.', url:'https://smashkarts.io', icon:'./images/smashkarts.jpg', bg:'./images/bg_smashkarts.jpg', fallback:'https://images.unsplash.com/photo-1493711662062-fa541adb3fc8?w=1600&q=85' },
+    { title:'Zombs Royale', genre:'BATTLE ROYALE', badge:'2D', theme:'#166534', accent:'#4ade80', tint:['#052e16','#166534'], desc:'2D королевская битва.', url:'https://zombsroyale.io', icon:'./images/zombsroyale.jpg', bg:'./images/bg_zombsroyale.jpg', fallback:'https://images.unsplash.com/photo-1593305841991-05c297ba4575?w=1600&q=85' },
+    { title:'Gartic Phone', genre:'PARTY', badge:'CO-OP', theme:'#6b21a8', accent:'#c084fc', tint:['#3b0764','#6b21a8'], desc:'Рисовальный испорченный телефон для компании.', url:'https://garticphone.com', icon:'./images/garticphone.jpg', bg:'./images/bg_garticphone.jpg', fallback:'https://images.unsplash.com/photo-1558981806-ec527fa84c39?w=1600&q=85' },
+    { title:'Diep.io', genre:'ACTION', badge:'TANKS', theme:'#155e75', accent:'#22d3ee', tint:['#083344','#155e75'], desc:'Арена танков с ветками прокачки.', url:'https://diep.io', icon:'./images/diepio.jpg', bg:'./images/bg_diepio.jpg', fallback:'https://images.unsplash.com/photo-1550745165-9bc0b252726f?w=1600&q=85' },
+    { title:'Slither.io', genre:'ARCADE', badge:'CLASSIC', theme:'#9d174d', accent:'#f472b6', tint:['#500724','#9d174d'], desc:'Многопользовательская аркада.', url:'https://slither.io', icon:'./images/slitherio.jpg', bg:'./images/bg_slitherio.jpg', fallback:'https://images.unsplash.com/photo-1511512578047-dfb367046420?w=1600&q=85' },
+    { title:'DLFC', genre:'ARCADE', badge:'WEB', theme:'#1e293b', accent:'#38bdf8', tint:['#0f172a','#1e293b'], desc:'Браузерная игра DLFC.', url:'https://al3x-p3trov.github.io/DLFC/', icon:'./images/dlfc.jpg', bg:'./images/bg_dlfc.jpg', fallback:'https://images.unsplash.com/photo-1550745165-9bc0b252726f?w=1600&q=85' },
+    { title:'Hollowpoint', genre:'ACTION', badge:'WEB', theme:'#450a0a', accent:'#f87171', tint:['#1f0404','#450a0a'], desc:'Экшен-игра в браузере.', url:'https://hollowpoint-five.vercel.app/', icon:'./images/hollowpoint.jpg', bg:'./images/bg_hollowpoint.jpg', fallback:'https://images.unsplash.com/photo-1552820728-8b83bb6b773f?w=1600&q=85' },
+    { title:'Ridge Runner 4x4', genre:'RACING', badge:'OFF-ROAD', theme:'#3f6212', accent:'#a3e635', tint:['#1a2e05','#3f6212'], desc:'Внедорожные гонки на 4x4.', url:'https://thinukalehan.github.io/ridge-runner-4x4/', icon:'./images/ridge_runner.jpg', bg:'./images/bg_ridge_runner.jpg', fallback:'https://images.unsplash.com/photo-1533473359331-0135ef1b58bf?w=1600&q=85' },
+    { title:'SECTORS', genre:'STRATEGY', badge:'WEB', theme:'#312e81', accent:'#818cf8', tint:['#1e1b4b','#312e81'], desc:'Тактическая браузерная игра SECTORS.', url:'https://nikolai1005.github.io/SECTORS/', icon:'./images/sectors.jpg', bg:'./images/bg_sectors.jpg', fallback:'https://images.unsplash.com/photo-1542751371-adc38448a05e?w=1600&q=85' }
+  ],
+  media: [
+    { title:'YouTube', genre:'VIDEO', badge:'4K', theme:'#991b1b', accent:'#f87171', tint:['#3b0a0a','#991b1b'], desc:'Видео и трансляции.', url:'https://www.youtube.com', icon:'./images/youtube.jpg', bg:'./images/bg_youtube.jpg', fallback:'https://images.unsplash.com/photo-1611162617474-5b21e879e113?w=1600&q=85' },
+    { title:'Twitch', genre:'STREAMS', badge:'LIVE', theme:'#5b21b6', accent:'#c084fc', tint:['#2e1065','#5b21b6'], desc:'Прямые эфиры.', url:'https://www.twitch.tv', icon:'./images/twitch.jpg', bg:'./images/bg_twitch.jpg', fallback:'https://images.unsplash.com/photo-1542751371-adc38448a05e?w=1600&q=85' },
+    { title:'Spotify Web', genre:'MUSIC', badge:'AUDIO', theme:'#166534', accent:'#4ade80', tint:['#052e16','#166534'], desc:'Музыка и плейлисты.', url:'https://open.spotify.com', icon:'./images/spotify.jpg', bg:'./images/bg_spotify.jpg', fallback:'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=1600&q=85' }
+  ]
 };
 
-const STORE = {
-    read(k, f) { try { return JSON.parse(localStorage.getItem(k)) ?? f; } catch { return f; } },
-    write(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }
-};
-
-const PALETTES = [
-    'linear-gradient(135deg,#d93829,#ff7b29)',
-    'linear-gradient(135deg,#1c3b6f,#0e1e3d)',
-    'linear-gradient(135deg,#0070d1,#003a70)',
-    'linear-gradient(135deg,#059669,#064e3b)'
+const HUBS = [
+  { title:'Lichess', genre:'CHESS · OPEN SOURCE', badge:'GITHUB', theme:'#1e3a5f', accent:'#7dd3fc', tint:['#0c1a2e','#1e3a5f'], desc:'Бесплатные шахматы с HTML5 и websockets.', url:'https://lichess.org', repo:'https://github.com/lichess-org/lila', icon:'./images/lichess.jpg', bg:'./images/bg_lichess.jpg', fallback:'https://images.unsplash.com/photo-1529699211952-734e80c4d42b?w=1600&q=85' },
+  { title:'Pixel Dungeon', genre:'ROGUELIKE · OPEN SOURCE', badge:'GITHUB', theme:'#5c3a0a', accent:'#fbbf24', tint:['#2a1a05','#5c3a0a'], desc:'Классический roguelike, портированный в браузер.', url:'https://gnojus.github.io/pixel-dungeon-gdx/', repo:'https://github.com/gnojus/pixel-dungeon-gdx', icon:'./images/pixeldungeon.jpg', bg:'./images/bg_pixeldungeon.jpg', fallback:'https://images.unsplash.com/photo-1518709268805-4e9042af9f23?w=1600&q=85' },
+  { title:'OpenTTD (Web)', genre:'TYCOON · OPEN SOURCE', badge:'GITHUB', theme:'#14532d', accent:'#4ade80', tint:['#052e16','#14532d'], desc:'Легендарный транспортный симулятор в браузере.', url:'https://pelya.github.io/openttd-touch-webapp/openttd.html', repo:'https://github.com/pelya/openttd-touch-webapp', icon:'./images/openttd.jpg', bg:'./images/bg_openttd.jpg', fallback:'https://images.unsplash.com/photo-1474487548417-781cb71495f3?w=1600&q=85' },
+  { title:'Asteroids (HTML5)', genre:'ARCADE · OPEN SOURCE', badge:'GITHUB', theme:'#312e81', accent:'#a78bfa', tint:['#1e1b4b','#312e81'], desc:'Чистый JavaScript-ремейк классических Asteroids.', url:'https://dougmcinnes.com/html-5-asteroids/', repo:'https://github.com/dmcinnes/HTML5-Asteroids', icon:'./images/asteroids.jpg', bg:'./images/bg_asteroids.jpg', fallback:'https://images.unsplash.com/photo-1446776811953-b23d57bd21aa?w=1600&q=85' },
+  { title:'DuckHunt JS', genre:'RETRO · OPEN SOURCE', badge:'GITHUB', theme:'#7c2d12', accent:'#fb923c', tint:['#2a1205','#7c2d12'], desc:'Порт классической Duck Hunt на HTML5.', url:'https://mattssurabian.github.io/DuckHunt-JS/', repo:'https://github.com/MattSurabian/DuckHunt-JS', icon:'./images/duckhunt.jpg', bg:'./images/bg_duckhunt.jpg', fallback:'https://images.unsplash.com/photo-1504457047772-27faf1c00561?w=1600&q=85' },
+  { title:'Clumsy Bird', genre:'ARCADE · OPEN SOURCE', badge:'GITHUB', theme:'#365314', accent:'#fde047', tint:['#1a2e05','#365314'], desc:'Flappy Bird-клон на JavaScript с открытым кодом.', url:'https://ellisonleao.github.io/clumsy-bird/', repo:'https://github.com/ellisonleao/clumsy-bird', icon:'./images/clumsybird.jpg', bg:'./images/bg_clumsybird.jpg', fallback:'https://images.unsplash.com/photo-1444464666168-49d633b86797?w=1600&q=85' },
+  { title:'Mario 5 HTML', genre:'PLATFORMER · OPEN SOURCE', badge:'GITHUB', theme:'#7f1d1d', accent:'#f87171', tint:['#3b0a0a','#7f1d1d'], desc:'Бесконечный Mario на HTML5 Canvas.', url:'https://robertkleffner.github.io/mariohtml5/', repo:'https://github.com/robertkleffner/mariohtml5', icon:'./images/mario5.jpg', bg:'./images/bg_mario5.jpg', fallback:'https://images.unsplash.com/photo-1550745165-9bc0b252726f?w=1600&q=85' },
+  { title:'Coil', genre:'ACTION · OPEN SOURCE', badge:'GITHUB', theme:'#155e75', accent:'#22d3ee', tint:['#083344','#155e75'], desc:'HTML5 Canvas-игра, где нужно обвивать врагов.', url:'https://hakim.se/experiments/html5/coil/', repo:'https://github.com/leereilly/Coil', icon:'./images/coil.jpg', bg:'./images/bg_coil.jpg', fallback:'https://images.unsplash.com/photo-1550745165-9bc0b252726f?w=1600&q=85' }
 ];
 
-const VIEWS = ['games', 'media', 'explore', 'library'];
+/* ===== УТИЛИТЫ ===== */
+const STORE = {
+  read(k, f){ try{ return JSON.parse(localStorage.getItem(k)) ?? f; }catch{ return f; } },
+  write(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch{} }
+};
+const PALETTES = [
+  'linear-gradient(135deg,#d93829,#ff7b29)',
+  'linear-gradient(135deg,#1c3b6f,#0e1e3d)',
+  'linear-gradient(135deg,#0070d1,#003a70)',
+  'linear-gradient(135deg,#059669,#064e3b)'
+];
+const VIEWS = ['games','media','hubs','explore','library'];
 const $ = (id) => document.getElementById(id);
-const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const coverStyle = (item) => `url('${item.icon || item.bg}'), url('${item.fallback || './images/fallback.jpg'}')`;
 
+/* ===== СОСТОЯНИЕ ===== */
 const state = {
-    view: 'games',
-    libTab: 'games',
-    settingsCat: 'system',
-    index: 0,
-    query: '',
-    bgLayer: 0,
-    bgUrl: '',
-    bgReqId: 0,
-    heroTimer: null,
-    users: STORE.read('ps_users', [
-        { name: 'Player 1', initial: 'P', color: PALETTES[0] },
-        { name: 'Guest', initial: 'G', color: PALETTES[1] }
-    ]),
-    activeUserIdx: 0,
-    favorites: STORE.read('ps_favs', []),
-    recent: STORE.read('ps_recent', []),
-    settings: STORE.read('ps_settings', { sound: true, sfxVolume: 0.55, bgmVolume: 0.22, particles: true })
+  view:'games', libTab:'games', settingsCat:'system', index:0, query:'',
+  bgLayer:0, bgUrl:'', bgReqId:0, heroTimer:null,
+  users: STORE.read('ps_users', [
+    { name:'Player 1', initial:'P', color:PALETTES[0] },
+    { name:'Guest', initial:'G', color:PALETTES[1] }
+  ]),
+  activeUserIdx:0,
+  favorites: STORE.read('ps_favs', []),
+  recent: STORE.read('ps_recent', []),
+  settings: STORE.read('ps_settings', { sound:true, sfxVolume:0.55, bgmVolume:0.22, particles:true })
 };
 
-// ===== ЗВУКИ (пул + анти-спам) =====
+/* ===== ПРЕДЗАГРУЗКА ===== */
+const preloaded = new Map();
+function preloadBg(item){
+  [item.bg, item.icon, item.fallback].filter(Boolean).forEach((u) => {
+    if (preloaded.has(u)) return;
+    const img = new Image(); img.decoding = 'async'; img.src = u;
+    preloaded.set(u, img);
+  });
+}
+function preloadAll(){ [...CATALOG.games, ...CATALOG.media, ...HUBS].forEach(preloadBg); }
+
+/* ===== ЗВУК ===== */
 const SOUND_PATHS = {
-    startup: './sounds/startup.mp3',
-    select:  './sounds/select.mp3',
-    confirm: './sounds/confirm.mp3',
-    back:    './sounds/back.mp3',
-    tab:     './sounds/tab.mp3',
-    fav:     './sounds/fav.mp3',
-    bgm:     './sounds/bgm.mp3'
+  startup:'./sounds/startup.mp3',
+  select:'./sounds/select.mp3',
+  confirm:'./sounds/confirm.mp3',
+  back:'./sounds/back.mp3',
+  tab:'./sounds/tab.mp3',
+  fav:'./sounds/fav.mp3',
+  bgm:'./sounds/bgm.mp3'
 };
-const FALLBACK_TONES = { startup: [640, 0.12], select: [520, 0.04], confirm: [740, 0.06], back: [360, 0.05], tab: [560, 0.04], fav: [620, 0.06] };
-const BASE_SOUNDS = Object.fromEntries(Object.entries(SOUND_PATHS).map(([k, p]) => {
-    const el = new Audio(p);
-    el.preload = k === 'bgm' ? 'none' : 'auto';
-    if (k === 'bgm') el.loop = true;
-    return [k, el];
+const FALLBACK_TONES = { startup:[640,0.12], select:[520,0.04], confirm:[740,0.06], back:[360,0.05], tab:[560,0.04], fav:[620,0.06] };
+const BASE_SOUNDS = Object.fromEntries(Object.entries(SOUND_PATHS).map(([k,p]) => {
+  const el = new Audio(p);
+  el.preload = k === 'bgm' ? 'none' : 'auto';
+  if (k === 'bgm') el.loop = true;
+  return [k, el];
 }));
-
-function sfxVol(k) { const s = Math.max(0, Math.min(1, Number(state.settings.sfxVolume ?? 0.55))); return k === 'startup' ? Math.min(1, s * 1.25) : s; }
-function applyAudioVolumes() {
-    const b = Math.max(0, Math.min(1, Number(state.settings.bgmVolume ?? 0.22)));
-    for (const [k, el] of Object.entries(BASE_SOUNDS)) el.volume = k === 'bgm' ? b : sfxVol(k);
+function sfxVol(k){
+  const s = Math.max(0, Math.min(1, Number(state.settings.sfxVolume ?? .55)));
+  return k === 'startup' ? Math.min(1, s*1.25) : s;
+}
+function applyAudioVolumes(){
+  const b = Math.max(0, Math.min(1, Number(state.settings.bgmVolume ?? .22)));
+  for (const [k, el] of Object.entries(BASE_SOUNDS)) el.volume = k === 'bgm' ? b : sfxVol(k);
 }
 applyAudioVolumes();
 
 let audioCtx, lastSelectAt = 0;
-function beep(freq = 520, dur = 0.04) {
-    if (!state.settings.sound) return;
-    try {
-        audioCtx ??= new (window.AudioContext || window.webkitAudioContext)();
-        if (audioCtx.state === 'suspended') audioCtx.resume();
-        const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
-        osc.frequency.value = freq;
-        gain.gain.setValueAtTime(0.025 * (state.settings.sfxVolume ?? 0.55), audioCtx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + dur);
-        osc.connect(gain).connect(audioCtx.destination);
-        osc.start(); osc.stop(audioCtx.currentTime + dur);
-    } catch {}
+function beep(freq=520, dur=.04){
+  if (!state.settings.sound) return;
+  try{
+    audioCtx ??= new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+    osc.frequency.value = freq;
+    gain.gain.setValueAtTime(.025 * (state.settings.sfxVolume ?? .55), audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(.0001, audioCtx.currentTime + dur);
+    osc.connect(gain).connect(audioCtx.destination);
+    osc.start(); osc.stop(audioCtx.currentTime + dur);
+  }catch{}
+}
+function playSound(name){
+  if (!state.settings.sound || name === 'bgm' || bossActive) return;
+  if (name === 'select'){
+    const now = performance.now();
+    if (now - lastSelectAt < 70) return;
+    lastSelectAt = now;
+  }
+  const base = BASE_SOUNDS[name];
+  if (!base) return;
+  const inst = (name === 'select' || name === 'tab' || name === 'fav') ? base.cloneNode() : base;
+  inst.volume = sfxVol(name);
+  if (inst === base) inst.currentTime = 0;
+  inst.play()?.catch(() => { const t = FALLBACK_TONES[name]; if (t) beep(t[0], t[1]); });
+}
+function syncBgm(){
+  const bgm = BASE_SOUNDS.bgm;
+  if (!bgm) return;
+  if (state.settings.sound && !bossActive) bgm.play().catch(()=>{});
+  else bgm.pause();
 }
 
-function playSound(name) {
-    if (!state.settings.sound || name === 'bgm' || bossActive) return;
-    if (name === 'select') {
-        const now = performance.now();
-        if (now - lastSelectAt < 70) return;
-        lastSelectAt = now;
-    }
-    const base = BASE_SOUNDS[name];
-    if (!base) return;
-    const inst = (name === 'select' || name === 'tab' || name === 'fav') ? base.cloneNode() : base;
-    inst.volume = sfxVol(name);
-    if (inst === base) inst.currentTime = 0;
-    inst.play()?.catch(() => { const t = FALLBACK_TONES[name]; if (t) beep(t[0], t[1]); });
-}
-
-function syncBgm() {
-    const bgm = BASE_SOUNDS.bgm;
-    if (!bgm) return;
-    if (state.settings.sound && !bossActive) bgm.play().catch(() => {});
-    else bgm.pause();
-}
-
-// ===== ПРОЦЕДУРНАЯ ЗАСТАВКА =====
+/* ===== ЗАСТАВКА ===== */
 const introEl = $('intro'), introCanvas = $('introCanvas'), ictx = introCanvas.getContext('2d');
 let introDone = false, introRaf = 0;
 const introStart = performance.now();
-const rings = Array.from({ length: 5 }, (_, i) => ({ phase: i * 0.55, speed: 0.45 + i * 0.06 }));
-const sparks = Array.from({ length: 60 }, () => ({ angle: Math.random() * Math.PI * 2, dist: 40 + Math.random() * 260, speed: 20 + Math.random() * 35, size: 0.9 + Math.random() * 2, alpha: 0.25 + Math.random() * 0.6 }));
-
-function resizeIntro() { introCanvas.width = innerWidth; introCanvas.height = innerHeight; }
-resizeIntro();
-addEventListener('resize', resizeIntro);
-
-function drawIntro(now) {
-    if (introDone) return;
-    const t = (now - introStart) / 1000, w = introCanvas.width, h = introCanvas.height, cx = w / 2, cy = h / 2;
-    ictx.clearRect(0, 0, w, h);
-    const glow = ictx.createRadialGradient(cx, cy, 10, cx, cy, Math.max(w, h) * 0.42);
-    glow.addColorStop(0, `rgba(56, 168, 255, ${0.24 + Math.sin(t * 2.2) * 0.06})`);
-    glow.addColorStop(1, 'rgba(0, 0, 0, 0)');
-    ictx.fillStyle = glow;
-    ictx.fillRect(0, 0, w, h);
-    for (const r of rings) {
-        const p = (t * r.speed + r.phase) % 1;
-        ictx.beginPath();
-        ictx.arc(cx, cy, 50 + p * Math.max(w, h) * 0.45, 0, Math.PI * 2);
-        ictx.strokeStyle = `rgba(130, 205, 255, ${(1 - p) * 0.26})`;
-        ictx.lineWidth = 1.6;
-        ictx.stroke();
-    }
-    for (const s of sparks) {
-        const dist = (s.dist + t * s.speed) % (Math.max(w, h) * 0.55);
-        ictx.beginPath();
-        ictx.arc(cx + Math.cos(s.angle + t * 0.15) * dist, cy + Math.sin(s.angle + t * 0.15) * dist, s.size, 0, Math.PI * 2);
-        ictx.fillStyle = `rgba(210, 238, 255, ${s.alpha * (1 - dist / (Math.max(w, h) * 0.55))})`;
-        ictx.fill();
-    }
-    introRaf = requestAnimationFrame(drawIntro);
+const rings = Array.from({length:6}, (_,i) => ({ phase:i*.45, speed:.42 + i*.05 }));
+const sparks = Array.from({length:70}, () => ({
+  angle: Math.random()*Math.PI*2, dist: 40 + Math.random()*280,
+  speed: 22 + Math.random()*38, size: .9 + Math.random()*2.2, alpha: .25 + Math.random()*.6
+}));
+function resizeIntro(){ introCanvas.width = innerWidth; introCanvas.height = innerHeight; }
+resizeIntro(); addEventListener('resize', resizeIntro);
+function drawIntro(now){
+  if (introDone) return;
+  const t = (now - introStart)/1000, w = introCanvas.width, h = introCanvas.height, cx = w/2, cy = h/2;
+  ictx.clearRect(0,0,w,h);
+  const glow = ictx.createRadialGradient(cx,cy,10,cx,cy,Math.max(w,h)*.44);
+  glow.addColorStop(0, `rgba(60,175,255,${.24 + Math.sin(t*2.4)*.07})`);
+  glow.addColorStop(1, 'rgba(0,0,0,0)');
+  ictx.fillStyle = glow; ictx.fillRect(0,0,w,h);
+  for (const r of rings){
+    const p = (t*r.speed + r.phase) % 1;
+    ictx.beginPath(); ictx.arc(cx,cy,44 + p*Math.max(w,h)*.46,0,Math.PI*2);
+    ictx.strokeStyle = `rgba(130,210,255,${(1-p)*.28})`; ictx.lineWidth = 1.6; ictx.stroke();
+  }
+  for (const s of sparks){
+    const dist = (s.dist + t*s.speed) % (Math.max(w,h)*.55);
+    ictx.beginPath(); ictx.arc(cx + Math.cos(s.angle + t*.18)*dist, cy + Math.sin(s.angle + t*.18)*dist, s.size, 0, Math.PI*2);
+    ictx.fillStyle = `rgba(215,240,255,${s.alpha*(1 - dist/(Math.max(w,h)*.55))})`; ictx.fill();
+  }
+  introRaf = requestAnimationFrame(drawIntro);
 }
 introRaf = requestAnimationFrame(drawIntro);
-
-function finishIntro() {
-    if (introDone) return;
-    introDone = true;
-    cancelAnimationFrame(introRaf);
-    introEl.classList.add('hidden');
-    playSound('startup');
+function finishIntro(){
+  if (introDone) return;
+  introDone = true;
+  cancelAnimationFrame(introRaf);
+  introEl.classList.add('hidden');
+  playSound('startup');
 }
 $('skipIntro').onclick = finishIntro;
 setTimeout(finishIntro, 2600);
 
-// ===== СЕКРЕТНАЯ КОМБИНАЦИЯ 1234 -> 3D КОМПАС =====
-// ===== СЕКРЕТНЫЙ МУЛЯЖ КОМПАС-3D (1234) =====
-const bossScreen = $('bossScreen');
-const cadCanvas = $('cadCanvas');
-const cctx = cadCanvas.getContext('2d');
-const cadCoords = $('cadCoords');
-let bossActive = false;
-let secretBuf = '';
-let secretTimer = null;
-
-function drawCadSheet() {
-    const rect = cadCanvas.getBoundingClientRect();
-    const w = Math.max(300, Math.floor(rect.width));
-    const h = Math.max(200, Math.floor(rect.height));
-    cadCanvas.width = w;
-    cadCanvas.height = h;
-
-    cctx.fillStyle = '#2b333d';
-    cctx.fillRect(0, 0, w, h);
-
-    // Сетка
-    cctx.strokeStyle = 'rgba(255,255,255,0.06)';
-    cctx.lineWidth = 1;
-    for (let x = 0; x < w; x += 24) {
-        cctx.beginPath(); cctx.moveTo(x, 0); cctx.lineTo(x, h); cctx.stroke();
-    }
-    for (let y = 0; y < h; y += 24) {
-        cctx.beginPath(); cctx.moveTo(0, y); cctx.lineTo(w, y); cctx.stroke();
-    }
-
-    // Рамка листа A4
-    const pad = 22;
-    cctx.strokeStyle = '#dce6f2';
-    cctx.lineWidth = 1.6;
-    cctx.strokeRect(pad, pad, w - pad * 2, h - pad * 2);
-
-    // Деталь (вид спереди + разрез)
-    const cx = w * 0.42;
-    const cy = h * 0.48;
-    const rOuter = Math.min(w, h) * 0.18;
-    const rInner = rOuter * 0.52;
-
-    cctx.strokeStyle = '#ffffff';
-    cctx.lineWidth = 2;
-    cctx.beginPath(); cctx.arc(cx, cy, rOuter, 0, Math.PI * 2); cctx.stroke();
-    cctx.beginPath(); cctx.arc(cx, cy, rInner, 0, Math.PI * 2); cctx.stroke();
-
-    // 4 крепёжных отверстия
-    for (let i = 0; i < 4; i++) {
-        const a = (i * Math.PI) / 2 + Math.PI / 4;
-        const hx = cx + Math.cos(a) * (rOuter * 0.76);
-        const hy = cy + Math.sin(a) * (rOuter * 0.76);
-        cctx.beginPath(); cctx.arc(hx, hy, rOuter * 0.1, 0, Math.PI * 2); cctx.stroke();
-    }
-
-    // Осевые линии
-    cctx.save();
-    cctx.setLineDash([12, 4, 3, 4]);
-    cctx.strokeStyle = '#f87171';
-    cctx.lineWidth = 1;
-    cctx.beginPath();
-    cctx.moveTo(cx - rOuter - 36, cy); cctx.lineTo(cx + rOuter + 36, cy);
-    cctx.moveTo(cx, cy - rOuter - 36); cctx.lineTo(cx, cy + rOuter + 36);
-    cctx.stroke();
-    cctx.restore();
-
-    // Размерная линия
-    cctx.strokeStyle = '#93c5fd';
-    cctx.fillStyle = '#e2e8f0';
-    cctx.font = '12px sans-serif';
-    const dimY = cy + rOuter + 28;
-    cctx.beginPath();
-    cctx.moveTo(cx - rOuter, dimY); cctx.lineTo(cx + rOuter, dimY);
-    cctx.stroke();
-    cctx.fillText('84', cx - 8, dimY - 6);
-
-    // Штамп (основная надпись)
-    const sw = 230, sh = 74;
-    const sx = w - pad - sw, sy = h - pad - sh;
-    cctx.fillStyle = '#1b222b';
-    cctx.fillRect(sx, sy, sw, sh);
-    cctx.strokeStyle = '#dce6f2';
-    cctx.lineWidth = 1.4;
-    cctx.strokeRect(sx, sy, sw, sh);
-    cctx.font = '11px sans-serif';
-    cctx.fillStyle = '#e2e8f0';
-    cctx.fillText('Фланец М12', sx + 10, sy + 22);
-    cctx.fillStyle = '#94a3b8';
-    cctx.fillText('Масштаб 1:1   Лист 1   Листов 1', sx + 10, sy + 44);
-    cctx.fillText('Уч. № 04-Б', sx + 10, sy + 62);
+/* ===== КОМПАС-3D ===== */
+const bossScreen = $('bossScreen'), cadCanvas = $('cadCanvas'), cctx = cadCanvas.getContext('2d'), cadCoords = $('cadCoords');
+let bossActive = false, secretBuf = '', secretTimer = null;
+function drawCadSheet(){
+  const rect = cadCanvas.getBoundingClientRect();
+  const w = Math.max(300, Math.floor(rect.width)), h = Math.max(200, Math.floor(rect.height));
+  cadCanvas.width = w; cadCanvas.height = h;
+  cctx.fillStyle = '#2b333d'; cctx.fillRect(0,0,w,h);
+  cctx.strokeStyle = 'rgba(255,255,255,.06)'; cctx.lineWidth = 1;
+  for (let x=0; x<w; x+=24){ cctx.beginPath(); cctx.moveTo(x,0); cctx.lineTo(x,h); cctx.stroke(); }
+  for (let y=0; y<h; y+=24){ cctx.beginPath(); cctx.moveTo(0,y); cctx.lineTo(w,y); cctx.stroke(); }
+  const pad = 22;
+  cctx.strokeStyle = '#dce6f2'; cctx.lineWidth = 1.6;
+  cctx.strokeRect(pad,pad,w-pad*2,h-pad*2);
+  const cx = w*.42, cy = h*.48, rOuter = Math.min(w,h)*.18, rInner = rOuter*.52;
+  cctx.strokeStyle = '#fff'; cctx.lineWidth = 2;
+  cctx.beginPath(); cctx.arc(cx,cy,rOuter,0,Math.PI*2); cctx.stroke();
+  cctx.beginPath(); cctx.arc(cx,cy,rInner,0,Math.PI*2); cctx.stroke();
+  for (let i=0; i<4; i++){
+    const a = i*Math.PI/2 + Math.PI/4;
+    cctx.beginPath(); cctx.arc(cx + Math.cos(a)*rOuter*.76, cy + Math.sin(a)*rOuter*.76, rOuter*.1, 0, Math.PI*2); cctx.stroke();
+  }
+  cctx.save(); cctx.setLineDash([12,4,3,4]); cctx.strokeStyle = '#f87171'; cctx.lineWidth = 1;
+  cctx.beginPath(); cctx.moveTo(cx-rOuter-36,cy); cctx.lineTo(cx+rOuter+36,cy);
+  cctx.moveTo(cx,cy-rOuter-36); cctx.lineTo(cx,cy+rOuter+36); cctx.stroke(); cctx.restore();
+  cctx.strokeStyle = '#93c5fd'; cctx.fillStyle = '#e2e8f0'; cctx.font = '12px sans-serif';
+  const dimY = cy + rOuter + 28;
+  cctx.beginPath(); cctx.moveTo(cx-rOuter,dimY); cctx.lineTo(cx+rOuter,dimY); cctx.stroke();
+  cctx.fillText('84', cx-8, dimY-6);
+  const sw = 230, sh = 74, sx = w - pad - sw, sy = h - pad - sh;
+  cctx.fillStyle = '#1b222b'; cctx.fillRect(sx,sy,sw,sh);
+  cctx.strokeStyle = '#dce6f2'; cctx.lineWidth = 1.4; cctx.strokeRect(sx,sy,sw,sh);
+  cctx.font = '11px sans-serif'; cctx.fillStyle = '#e2e8f0';
+  cctx.fillText('Фланец М12', sx+10, sy+22);
+  cctx.fillStyle = '#94a3b8';
+  cctx.fillText('Масштаб 1:1   Лист 1   Листов 1', sx+10, sy+44);
+  cctx.fillText('Уч. № 04-Б', sx+10, sy+62);
 }
-
-function toggleBossScreen(force) {
-    bossActive = typeof force === 'boolean' ? force : !bossActive;
-    bossScreen.classList.toggle('active', bossActive);
-    bossScreen.setAttribute('aria-hidden', String(!bossActive));
-    if (bossActive) {
-        try { BASE_SOUNDS.bgm.pause(); } catch {}
-        document.documentElement.requestFullscreen?.().catch(() => {});
-        requestAnimationFrame(drawCadSheet);
-    } else {
-        if (state.settings.sound) syncBgm();
-        if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
-    }
+function toggleBossScreen(force){
+  bossActive = typeof force === 'boolean' ? force : !bossActive;
+  bossScreen.classList.toggle('active', bossActive);
+  bossScreen.setAttribute('aria-hidden', String(!bossActive));
+  if (bossActive){
+    try{ BASE_SOUNDS.bgm.pause(); }catch{}
+    document.documentElement.requestFullscreen?.().catch(()=>{});
+    requestAnimationFrame(drawCadSheet);
+  } else {
+    if (state.settings.sound) syncBgm();
+    if (document.fullscreenElement) document.exitFullscreen?.().catch(()=>{});
+  }
 }
-
 addEventListener('resize', () => { if (bossActive) drawCadSheet(); });
-
 cadCanvas.addEventListener('pointermove', (e) => {
-    const r = cadCanvas.getBoundingClientRect();
-    const x = ((e.clientX - r.left) / 4).toFixed(2);
-    const y = ((r.bottom - e.clientY) / 4).toFixed(2);
-    cadCoords.textContent = `X: ${x}  Y: ${y}`;
-}, { passive: true });
-
+  const r = cadCanvas.getBoundingClientRect();
+  cadCoords.textContent = `X: ${((e.clientX - r.left)/4).toFixed(2)}  Y: ${((r.bottom - e.clientY)/4).toFixed(2)}`;
+}, { passive:true });
 addEventListener('keydown', (e) => {
-    if (document.activeElement?.tagName === 'INPUT') return;
-    if (bossActive && e.key === 'Escape') { toggleBossScreen(false); return; }
-    if (/^[0-9]$/.test(e.key)) {
-        secretBuf = (secretBuf + e.key).slice(-4);
-        clearTimeout(secretTimer);
-        secretTimer = setTimeout(() => { secretBuf = ''; }, 1800);
-        if (secretBuf === '1234') { secretBuf = ''; toggleBossScreen(); }
-    }
+  if (document.activeElement?.tagName === 'INPUT') return;
+  if (bossActive && e.key === 'Escape'){ toggleBossScreen(false); return; }
+  if (/^[0-9]$/.test(e.key)){
+    secretBuf = (secretBuf + e.key).slice(-4);
+    clearTimeout(secretTimer);
+    secretTimer = setTimeout(() => { secretBuf = ''; }, 1800);
+    if (secretBuf === '1234'){ secretBuf = ''; toggleBossScreen(); }
+  }
 }, true);
-
 $('bossExitBadge').addEventListener('dblclick', () => toggleBossScreen(false));
 
-
-// ===== ЧАСТИЦЫ И ФОН =====
+/* ===== ЧАСТИЦЫ И ПАРАЛЛАКС ===== */
 let toastTimer;
-function toast(msg) { const el = $('toast'); el.textContent = msg; el.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('show'), 2000); }
-
+function toast(msg){
+  const el = $('toast'); el.textContent = msg; el.classList.add('show');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('show'), 2100);
+}
 const canvas = $('particles'), ctx = canvas.getContext('2d');
-const dots = Array.from({ length: 40 }, () => ({ x: Math.random() * innerWidth, y: Math.random() * innerHeight, r: Math.random() * 1.5 + 0.4, vy: -(Math.random() * 0.22 + 0.05), a: Math.random() * 0.4 + 0.1 }));
-function syncCanvas() { canvas.width = innerWidth; canvas.height = innerHeight; }
+const dots = Array.from({length:52}, () => ({
+  x: Math.random()*innerWidth, y: Math.random()*innerHeight,
+  r: Math.random()*1.7 + .4, vy: -(Math.random()*.24 + .06),
+  vx: (Math.random() - .5) * .12, a: Math.random()*.42 + .1
+}));
+function syncCanvas(){ canvas.width = innerWidth; canvas.height = innerHeight; }
 syncCanvas();
 document.body.classList.toggle('no-particles', !state.settings.particles);
-
-(function loopDots() {
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-    if (state.settings.particles) {
-        for (const d of dots) {
-            d.y += d.vy;
-            if (d.y < -8) { d.y = canvas.height + 8; d.x = Math.random() * canvas.width; }
-            ctx.beginPath(); ctx.arc(d.x, d.y, d.r, 0, Math.PI * 2);
-            ctx.fillStyle = `rgba(220,235,255,${d.a})`; ctx.fill();
-        }
+(function loopDots(){
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  if (state.settings.particles){
+    for (const d of dots){
+      d.y += d.vy; d.x += d.vx;
+      if (d.y < -8){ d.y = canvas.height + 8; d.x = Math.random()*canvas.width; }
+      if (d.x < -8) d.x = canvas.width + 8;
+      if (d.x > canvas.width + 8) d.x = -8;
+      ctx.beginPath(); ctx.arc(d.x,d.y,d.r,0,Math.PI*2);
+      ctx.fillStyle = `rgba(220,238,255,${d.a})`; ctx.fill();
     }
-    requestAnimationFrame(loopDots);
+  }
+  requestAnimationFrame(loopDots);
 })();
-
 addEventListener('pointermove', (e) => {
-    if (bossActive) {
-        const nx = (e.clientX / innerWidth - 0.5) * 2;
-        const ny = (e.clientY / innerHeight - 0.5) * 2;
-        compassStage.style.transform = `rotateY(${nx * 22}deg) rotateX(${-ny * 18}deg)`;
-        const angle = Math.atan2(ny, nx) * (180 / Math.PI) + 90;
-        const heading = (angle + 360) % 360;
-        compassNeedle.style.transform = `translateZ(26px) rotate(${heading}deg)`;
-        bossDeg.textContent = `${String(Math.round(heading)).padStart(3, '0')}°`;
-        bossDir.textContent = dirLabel(heading);
-        return;
-    }
-    const px = (e.clientX / innerWidth - 0.5) * -14, py = (e.clientY / innerHeight - 0.5) * -10;
-    const active = $(`bg${state.bgLayer}`);
-    if (active) active.style.transform = `scale(1.02) translate3d(${px}px, ${py}px, 0)`;
-}, { passive: true });
+  if (bossActive) return;
+  const px = (e.clientX/innerWidth - .5) * -16, py = (e.clientY/innerHeight - .5) * -12;
+  const active = $(`bg${state.bgLayer}`);
+  if (active) active.style.transform = `scale(1.03) translate3d(${px}px, ${py}px, 0)`;
+}, { passive:true });
 addEventListener('resize', () => { syncCanvas(); positionTrack(false); });
 
-function syncClock() {
-    const d = new Date(), s = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
-    $('clock').textContent = s; $('bootClock').textContent = s;
+/* ===== ЧАСЫ ===== */
+function syncClock(){
+  const d = new Date();
+  const s = `${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
+  $('clock').textContent = s; $('bootClock').textContent = s;
 }
 syncClock(); setInterval(syncClock, 15000);
 
+/* ===== ПРОФИЛИ ===== */
 const activeUser = () => state.users[state.activeUserIdx] || state.users[0];
-
-function renderBoot() {
-    const wrap = $('bootUsers'); wrap.innerHTML = '';
-    state.users.forEach((u, i) => {
-        const el = document.createElement('div'); el.className = 'user-card';
-        el.innerHTML = `<div class="avatar" style="background:${u.color}">${esc(u.initial)}</div><span>${esc(u.name)}</span>`;
-        el.onclick = () => login(i); wrap.appendChild(el);
-    });
-    const add = document.createElement('div'); add.className = 'user-card';
-    add.innerHTML = `<div class="avatar add">+</div><span>Add User</span>`;
-    add.onclick = () => { playSound('select'); $('userInput').value = ''; $('userModal').classList.add('open'); $('userInput').focus(); };
-    wrap.appendChild(add);
+function renderBoot(){
+  const wrap = $('bootUsers'); wrap.innerHTML = '';
+  state.users.forEach((u,i) => {
+    const el = document.createElement('div'); el.className = 'user-card';
+    el.innerHTML = `<div class="avatar" style="background:${u.color}">${esc(u.initial)}</div><span>${esc(u.name)}</span>`;
+    el.onclick = () => login(i);
+    wrap.appendChild(el);
+  });
+  const add = document.createElement('div'); add.className = 'user-card';
+  add.innerHTML = `<div class="avatar add">+</div><span>Add User</span>`;
+  add.onclick = () => {
+    playSound('select'); $('userInput').value = '';
+    $('userModal').classList.add('open'); $('userInput').focus();
+  };
+  wrap.appendChild(add);
+}
+function login(idx){
+  state.activeUserIdx = idx; const u = activeUser();
+  $('userBadge').textContent = u.initial;
+  $('userBadge').style.background = u.color;
+  $('hubTitle').textContent = u.name;
+  $('boot').classList.add('hidden');
+  $('app').classList.add('visible');
+  playSound('startup'); syncBgm(); positionTrack(false); renderHub();
+  const first = filteredShowcase()[state.index];
+  if (first) applyAura(first);
 }
 
-function login(idx) {
-    state.activeUserIdx = idx; const u = activeUser();
-    $('userBadge').textContent = u.initial; $('userBadge').style.background = u.color; $('hubTitle').textContent = u.name;
-    $('boot').classList.add('hidden'); $('app').classList.add('visible');
-    playSound('startup'); syncBgm(); positionTrack(false); renderHub();
+/* ===== АУРА И ФОН ===== */
+function applyAura(item){
+  if (!item) return;
+  const root = document.documentElement.style;
+  root.setProperty('--theme', item.theme || '#0b1d3a');
+  root.setProperty('--accent', item.accent || '#0070d1');
+  root.setProperty('--tint-a', (item.tint && item.tint[0]) || '#0b1d3a');
+  root.setProperty('--tint-b', (item.tint && item.tint[1]) || '#050811');
 }
-
-function filteredShowcase() {
-    const list = state.view === 'media' ? CATALOG.media : CATALOG.games;
-    const q = state.query.trim().toLowerCase();
-    return q ? list.filter((i) => i.title.toLowerCase().includes(q) || i.genre.toLowerCase().includes(q)) : list;
+function pulseEdge(){
+  const edge = $('bgEdge');
+  edge.classList.remove('pulse');
+  void edge.offsetWidth;
+  edge.classList.add('pulse');
 }
-
-function setBg(item) {
-    if (!item) return;
-    if (item.theme) document.documentElement.style.setProperty('--theme', item.theme);
-    const url = item.bg || item.icon;
-    const fallback = item.fallback || item.icon;
-    const reqId = ++state.bgReqId;
-    const apply = (src) => {
-        if (reqId !== state.bgReqId || !src || src === state.bgUrl) return;
-        state.bgUrl = src;
-        const next = 1 - state.bgLayer, nextEl = $(`bg${next}`), currEl = $(`bg${state.bgLayer}`);
-        nextEl.style.backgroundImage = `url('${src}')`;
-        requestAnimationFrame(() => {
-            if (reqId !== state.bgReqId) return;
-            nextEl.classList.add('active'); currEl.classList.remove('active');
-            state.bgLayer = next;
-        });
-    };
-    const img = new Image();
-    img.onload = () => apply(url);
-    img.onerror = () => apply(fallback);
-    img.src = url;
-}
-
-function positionTrack(animate = true) {
-    const track = $('track'), activeWrap = track.querySelectorAll('.tile-wrap')[state.index];
-    if (!activeWrap) return;
-    const pad = innerWidth <= 900 ? 18 : 52;
-    const maxOffset = Math.max(0, track.scrollWidth - (innerWidth - pad * 2));
-    const offset = Math.min(maxOffset, Math.max(0, activeWrap.offsetLeft - pad));
-    if (!animate) track.style.transition = 'none';
-    track.style.transform = `translate3d(${-offset}px, 0, 0)`;
-    if (!animate) { track.getBoundingClientRect(); track.style.transition = ''; }
-}
-
-function renderTrack() {
-    const items = filteredShowcase(), track = $('track'); track.innerHTML = '';
-    if (!items.length) { track.innerHTML = '<div style="padding:36px 0;color:var(--text-dim);">Ничего не найдено</div>'; return; }
-    if (state.index >= items.length) state.index = 0;
-    items.forEach((item, i) => {
-        const wrap = document.createElement('div');
-        wrap.className = 'tile-wrap' + (i === state.index ? ' active' : '');
-        const star = state.favorites.includes(item.title) ? '<div class="tile-star">★</div>' : '';
-        wrap.innerHTML = `<div class="tile" style="background-image:${coverStyle(item)}">${star}</div><div class="tile-label">${esc(item.title)}</div>`;
-        wrap.onclick = () => (state.index === i ? openItem(item) : selectIndex(i));
-        track.appendChild(wrap);
-    });
-    updateHero(true, false);
-}
-
-function writeHero(item) {
-    $('heroBadge').textContent = item.badge; $('heroGenre').textContent = item.genre;
-    $('heroCounter').textContent = `${String(state.index + 1).padStart(2, '0')} / ${String(filteredShowcase().length).padStart(2, '0')}`;
-    $('heroTitle').textContent = item.title; $('heroDesc').textContent = item.desc;
-    const fav = state.favorites.includes(item.title);
-    $('btnFav').textContent = fav ? '★' : '☆'; $('btnFav').classList.toggle('active', fav);
-}
-
-function updateHero(immediate = false, animate = true) {
-    const item = filteredShowcase()[state.index]; if (!item) return;
-    $('track').querySelectorAll('.tile-wrap').forEach((el, i) => el.classList.toggle('active', i === state.index));
-    positionTrack(animate); setBg(item);
-    clearTimeout(state.heroTimer);
-    if (immediate) { writeHero(item); $('hero').classList.remove('switching'); return; }
-    $('hero').classList.add('switching');
-    state.heroTimer = setTimeout(() => { writeHero(item); $('hero').classList.remove('switching'); }, 110);
-}
-
-function selectIndex(nextIdx) {
-    const items = filteredShowcase(); if (!items.length) return;
-    const clamped = Math.max(0, Math.min(items.length - 1, nextIdx));
-    if (clamped === state.index) return;
-    state.index = clamped; playSound('select'); updateHero(false, true);
-}
-
-function toggleFav(title) {
-    if (!title) return;
-    const i = state.favorites.indexOf(title);
-    if (i === -1) { state.favorites.push(title); toast('Добавлено в избранное'); }
-    else { state.favorites.splice(i, 1); toast('Удалено из избранного'); }
-    STORE.write('ps_favs', state.favorites); playSound('fav');
-    if (state.view === 'games' || state.view === 'media') renderTrack();
-    if (state.view === 'library') renderLibrary();
-    renderHub();
-}
-
-function openItem(item) {
-    if (!item) return;
-    playSound('confirm');
-    const d = new Date(), stamp = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
-    const entry = { title: item.title, icon: item.icon || item.bg, bg: item.bg, theme: item.theme, fallback: item.fallback, url: item.url, stamp };
-    state.recent = [entry, ...state.recent.filter((r) => r.title !== item.title)].slice(0, 8);
-    STORE.write('ps_recent', state.recent);
-    window.open(item.url, '_blank', 'noopener,noreferrer');
-}
-
-function renderHub() {
-    $('catalogCount').textContent = `${CATALOG.games.length + CATALOG.media.length} позиций`;
-    $('favCount').textContent = `${state.favorites.length} в избранном`;
-    $('recentCount').textContent = String(state.recent.length);
-    $('soundBadge').textContent = state.settings.sound ? 'On' : 'Off';
-    const grid = $('recentGrid');
-    if (!state.recent.length) { grid.innerHTML = '<div style="color:var(--text-dim);font-size:13px;">Запусков пока нет.</div>'; return; }
-    grid.innerHTML = '';
-    state.recent.forEach((r) => {
-        const el = document.createElement('div'); el.className = 'recent-item';
-        el.innerHTML = `<div class="recent-thumb" style="background-image:${coverStyle(r)}"></div><div class="recent-meta">${esc(r.title)}<span>${esc(r.stamp)}</span></div>`;
-        el.onclick = () => openItem(r); grid.appendChild(el);
-    });
-}
-
-function renderLibrary() {
-    let list = state.libTab === 'media' ? CATALOG.media : state.libTab === 'favorites' ? [...CATALOG.games, ...CATALOG.media].filter((i) => state.favorites.includes(i.title)) : CATALOG.games;
-    const q = state.query.trim().toLowerCase();
-    if (q) list = list.filter((i) => i.title.toLowerCase().includes(q) || i.genre.toLowerCase().includes(q));
-    const grid = $('libGrid');
-    if (!list.length) { grid.innerHTML = '<div style="color:var(--text-dim);">Пусто.</div>'; return; }
-    grid.innerHTML = '';
-    list.forEach((item) => {
-        const fav = state.favorites.includes(item.title), card = document.createElement('div'); card.className = 'lib-card';
-        card.innerHTML = `<div class="lib-cover" style="background-image:${coverStyle(item)}"></div><div class="lib-body"><strong>${esc(item.title)}</strong><span style="font-size:11.5px;color:var(--text-dim);">${esc(item.genre)}</span><div class="lib-actions"><button class="primary" data-open="1">Play</button><button data-fav="1">${fav ? '★' : '☆'}</button></div></div>`;
-        card.querySelector('[data-open]').onclick = () => openItem(item);
-        card.querySelector('[data-fav]').onclick = () => toggleFav(item.title);
-        grid.appendChild(card);
-    });
-}
-
-function setView(view) {
-    if (state.view === view) return;
-    state.view = view;
-    document.querySelectorAll('#mainNav .nav-item').forEach((el) => el.classList.toggle('active', el.dataset.view === view));
-    document.body.classList.toggle('dim-bg', view === 'explore' || view === 'library');
-    $('viewShowcase').classList.toggle('active', view === 'games' || view === 'media');
-    $('viewExplore').classList.toggle('active', view === 'explore');
-    $('viewLibrary').classList.toggle('active', view === 'library');
-    state.index = 0;
-    if (view === 'games' || view === 'media') renderTrack();
-    if (view === 'explore') renderHub();
-    if (view === 'library') renderLibrary();
-    playSound('tab');
-}
-
-function renderSettings() {
-    const rows = $('settingsRows'), titles = { system: 'System', audio: 'Audio & Visual', controls: 'Controls' };
-    $('settingsTitle').textContent = titles[state.settingsCat];
-    if (state.settingsCat === 'system') {
-        rows.innerHTML = `
-            <div class="row"><div><strong>Active Profile</strong><small>${esc(activeUser().name)}</small></div><button class="chip" id="actSwitch">Switch</button></div>
-            <div class="row"><div><strong>Recently Played</strong><small>${state.recent.length} записей</small></div><button class="chip" id="actClearRecent">Очистить</button></div>
-            <div class="row"><div><strong>Favorites</strong><small>${state.favorites.length} позиций</small></div><button class="chip" id="actClearFav">Сбросить</button></div>
-        `;
-        $('actSwitch').onclick = () => { playSound('back'); BASE_SOUNDS.bgm.pause(); $('settingsModal').classList.remove('open'); $('boot').classList.remove('hidden'); $('app').classList.remove('visible'); };
-        $('actClearRecent').onclick = () => { state.recent = []; STORE.write('ps_recent', state.recent); playSound('back'); renderHub(); renderSettings(); toast('История очищена'); };
-        $('actClearFav').onclick = () => { state.favorites = []; STORE.write('ps_favs', state.favorites); playSound('back'); renderTrack(); renderLibrary(); renderHub(); renderSettings(); toast('Избранное сброшено'); };
-    } else if (state.settingsCat === 'audio') {
-        const sfxPct = Math.round((state.settings.sfxVolume ?? 0.55) * 100), bgmPct = Math.round((state.settings.bgmVolume ?? 0.22) * 100);
-        rows.innerHTML = `
-            <div class="row"><div><strong>UI Sound & Music</strong><small>./sounds/*.mp3 + Web Audio fallback</small></div><button class="toggle ${state.settings.sound ? 'on' : ''}" id="tglSound"></button></div>
-            <div class="row"><div><strong>SFX Volume</strong><small id="sfxVal">${sfxPct}%</small></div><input class="range" id="rngSfx" type="range" min="0" max="100" value="${sfxPct}"></div>
-            <div class="row"><div><strong>Music Volume (bgm.mp3)</strong><small id="bgmVal">${bgmPct}%</small></div><input class="range" id="rngBgm" type="range" min="0" max="100" value="${bgmPct}"></div>
-            <div class="row"><div><strong>Background Particles</strong><small>Canvas анимация</small></div><button class="toggle ${state.settings.particles ? 'on' : ''}" id="tglDots"></button></div>
-        `;
-        $('tglSound').onclick = () => { state.settings.sound = !state.settings.sound; STORE.write('ps_settings', state.settings); syncBgm(); if (state.settings.sound) playSound('select'); renderSettings(); renderHub(); };
-        $('rngSfx').oninput = (e) => { state.settings.sfxVolume = Number(e.target.value) / 100; $('sfxVal').textContent = `${e.target.value}%`; applyAudioVolumes(); STORE.write('ps_settings', state.settings); };
-        $('rngBgm').oninput = (e) => { state.settings.bgmVolume = Number(e.target.value) / 100; $('bgmVal').textContent = `${e.target.value}%`; applyAudioVolumes(); STORE.write('ps_settings', state.settings); };
-        $('tglDots').onclick = () => { state.settings.particles = !state.settings.particles; document.body.classList.toggle('no-particles', !state.settings.particles); STORE.write('ps_settings', state.settings); playSound('select'); renderSettings(); };
+function setBg(item, instant = false){
+  if (!item) return;
+  applyAura(item);
+  const url = item.bg || item.icon, fallback = item.fallback || item.icon;
+  const reqId = ++state.bgReqId;
+  const apply = (src) => {
+    if (reqId !== state.bgReqId || !src || src === state.bgUrl) return;
+    state.bgUrl = src;
+    const next = 1 - state.bgLayer, nextEl = $(`bg${next}`), currEl = $(`bg${state.bgLayer}`);
+    nextEl.style.backgroundImage = `url('${src}')`;
+    if (instant){
+      nextEl.style.transition = 'none';
+      nextEl.classList.add('active'); currEl.classList.remove('active');
+      nextEl.getBoundingClientRect();
+      nextEl.style.transition = '';
     } else {
-        rows.innerHTML = `
-            <div class="row"><div><strong>Keyboard</strong><small>←/→ выбор · Enter запуск · F избранное · / поиск · Q/E вкладки · Esc назад · 1234 компас</small></div></div>
-            <div class="row"><div><strong>Local Assets</strong><small>Иконки: ./images/*.jpg · Фоны игр: ./images/bg_*.jpg</small></div></div>
-        `;
+      requestAnimationFrame(() => {
+        if (reqId !== state.bgReqId) return;
+        nextEl.classList.add('active'); currEl.classList.remove('active');
+      });
     }
+    state.bgLayer = next;
+  };
+  const cached = preloaded.get(url);
+  if (cached && cached.complete && cached.naturalWidth){ apply(url); return; }
+  const img = new Image();
+  img.onload = () => apply(url);
+  img.onerror = () => apply(fallback);
+  img.src = url;
+  preloaded.set(url, img);
 }
 
-function openInfo(title, desc) { playSound('tab'); $('infoTitle').textContent = title; $('infoDesc').textContent = desc; $('infoModal').classList.add('open'); }
-document.querySelectorAll('.modal').forEach((m) => m.addEventListener('click', (e) => { if (e.target === m) { m.classList.remove('open'); playSound('back'); } }));
+/* ===== КАРУСЕЛЬ ===== */
+function filteredShowcase(){
+  const list = state.view === 'media' ? CATALOG.media : CATALOG.games;
+  const q = state.query.trim().toLowerCase();
+  return q ? list.filter((i) => i.title.toLowerCase().includes(q) || i.genre.toLowerCase().includes(q)) : list;
+}
+function positionTrack(animate = true){
+  const track = $('track'), activeWrap = track.querySelectorAll('.tile-wrap')[state.index];
+  if (!activeWrap) return;
+  const pad = innerWidth <= 900 ? 20 : 52;
+  const maxOffset = Math.max(0, track.scrollWidth - (innerWidth - pad*2));
+  const offset = Math.min(maxOffset, Math.max(0, activeWrap.offsetLeft - pad));
+  if (!animate) track.style.transition = 'none';
+  track.style.transform = `translate3d(${-offset}px,0,0)`;
+  if (!animate){ track.getBoundingClientRect(); track.style.transition = ''; }
+}
+function renderTrack(){
+  const items = filteredShowcase(), track = $('track'); track.innerHTML = '';
+  if (!items.length){
+    track.innerHTML = '<div style="padding:36px 0;color:var(--text-dim);">Ничего не найдено</div>';
+    return;
+  }
+  if (state.index >= items.length) state.index = 0;
+  items.forEach((item,i) => {
+    const wrap = document.createElement('div');
+    wrap.className = 'tile-wrap' + (i === state.index ? ' active' : '');
+    const star = state.favorites.includes(item.title) ? '<div class="tile-star">★</div>' : '';
+    wrap.innerHTML = `<div class="tile" style="background-image:${coverStyle(item)}">${star}</div><div class="tile-label">${esc(item.title)}</div>`;
+    wrap.onclick = () => (state.index === i ? openItem(item) : selectIndex(i));
+    track.appendChild(wrap);
+  });
+  const cur = items[state.index];
+  if (cur) setBg(cur, true);
+  updateHero(true, false);
+}
+function writeHero(item){
+  $('heroBadge').textContent = item.badge;
+  $('heroGenre').textContent = item.genre;
+  $('heroCounter').textContent = `${String(state.index+1).padStart(2,'0')} / ${String(filteredShowcase().length).padStart(2,'0')}`;
+  $('heroTitle').textContent = item.title;
+  $('heroDesc').textContent = item.desc;
+  const fav = state.favorites.includes(item.title);
+  $('btnFav').textContent = fav ? '★' : '☆';
+  $('btnFav').classList.toggle('active', fav);
+}
+function replayHeroEnter(){
+  const hero = $('hero');
+  hero.classList.remove('enter');
+  void hero.offsetWidth;
+  hero.classList.add('enter');
+}
+function updateHero(immediate = false, animate = true){
+  const item = filteredShowcase()[state.index]; if (!item) return;
+  $('track').querySelectorAll('.tile-wrap').forEach((el,i) => el.classList.toggle('active', i === state.index));
+  positionTrack(animate);
+  clearTimeout(state.heroTimer);
+  if (immediate){ writeHero(item); replayHeroEnter(); return; }
+  state.heroTimer = setTimeout(() => { writeHero(item); replayHeroEnter(); }, 85);
+}
+function selectIndex(nextIdx){
+  const items = filteredShowcase(); if (!items.length) return;
+  const clamped = Math.max(0, Math.min(items.length - 1, nextIdx));
+  if (clamped === state.index) return;
+  state.index = clamped;
+  setBg(items[clamped]);
+  pulseEdge();
+  playSound('select');
+  updateHero(false, true);
+}
+function toggleFav(title){
+  if (!title) return;
+  const i = state.favorites.indexOf(title);
+  if (i === -1){ state.favorites.push(title); toast('Добавлено в избранное'); }
+  else { state.favorites.splice(i,1); toast('Удалено из избранного'); }
+  STORE.write('ps_favs', state.favorites); playSound('fav');
+  if (state.view === 'games' || state.view === 'media') renderTrack();
+  if (state.view === 'library') renderLibrary();
+  renderHub();
+}
+function openItem(item){
+  if (!item) return;
+  playSound('confirm');
+  const d = new Date();
+  const stamp = `${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
+  const entry = {
+    title:item.title, icon:item.icon || item.bg, bg:item.bg, theme:item.theme,
+    accent:item.accent, tint:item.tint, fallback:item.fallback, url:item.url, stamp
+  };
+  state.recent = [entry, ...state.recent.filter((r) => r.title !== item.title)].slice(0, 8);
+  STORE.write('ps_recent', state.recent);
+  window.open(item.url, '_blank', 'noopener,noreferrer');
+}
+function renderHub(){
+  $('catalogCount').textContent = `${CATALOG.games.length + CATALOG.media.length + HUBS.length} позиций`;
+  $('favCount').textContent = `${state.favorites.length} в избранном`;
+  $('recentCount').textContent = String(state.recent.length);
+  $('soundBadge').textContent = state.settings.sound ? 'On' : 'Off';
+  const grid = $('recentGrid');
+  if (!state.recent.length){
+    grid.innerHTML = '<div style="color:var(--text-dim);font-size:13px;">Запусков пока нет.</div>';
+    return;
+  }
+  grid.innerHTML = '';
+  state.recent.forEach((r, idx) => {
+    const el = document.createElement('div');
+    el.className = 'recent-item stagger';
+    el.style.animationDelay = `${idx * 0.04}s`;
+    el.innerHTML = `<div class="recent-thumb" style="background-image:${coverStyle(r)}"></div><div class="recent-meta">${esc(r.title)}<span>${esc(r.stamp)}</span></div>`;
+    el.onclick = () => openItem(r);
+    grid.appendChild(el);
+  });
+}
+function renderLibrary(){
+  let list = state.libTab === 'media' ? CATALOG.media
+    : state.libTab === 'favorites'
+      ? [...CATALOG.games, ...CATALOG.media, ...HUBS].filter((i) => state.favorites.includes(i.title))
+      : CATALOG.games;
+  const q = state.query.trim().toLowerCase();
+  if (q) list = list.filter((i) => i.title.toLowerCase().includes(q) || i.genre.toLowerCase().includes(q));
+  const grid = $('libGrid');
+  if (!list.length){ grid.innerHTML = '<div style="color:var(--text-dim);">Пусто.</div>'; return; }
+  grid.innerHTML = '';
+  list.forEach((item, idx) => {
+    const fav = state.favorites.includes(item.title), card = document.createElement('div');
+    card.className = 'lib-card stagger';
+    card.style.animationDelay = `${Math.min(idx * 0.035, 0.45)}s`;
+    card.innerHTML = `
+      <div class="lib-cover-wrap"><div class="lib-cover" style="background-image:${coverStyle(item)}"></div></div>
+      <div class="lib-body">
+        <strong>${esc(item.title)}</strong>
+        <span style="font-size:11.5px;color:var(--text-dim);">${esc(item.genre)}</span>
+        <div class="lib-actions">
+          <button class="primary" data-open="1">Play</button>
+          <button data-fav="1">${fav ? '★' : '☆'}</button>
+        </div>
+      </div>`;
+    card.querySelector('[data-open]').onclick = () => openItem(item);
+    card.querySelector('[data-fav]').onclick = () => toggleFav(item.title);
+    grid.appendChild(card);
+  });
+}
+function renderHubs(){
+  const grid = $('hubsGrid'); if (!grid) return;
+  grid.innerHTML = '';
+  HUBS.forEach((item, idx) => {
+    const card = document.createElement('div');
+    card.className = 'lib-card stagger';
+    card.style.animationDelay = `${Math.min(idx * 0.04, 0.45)}s`;
+    card.innerHTML = `
+      <div class="lib-cover-wrap"><div class="lib-cover" style="background-image:${coverStyle(item)}"></div></div>
+      <div class="lib-body">
+        <strong>${esc(item.title)}</strong>
+        <span style="font-size:11.5px;color:var(--text-dim);">${esc(item.genre)}</span>
+        <p>${esc(item.desc)}</p>
+        <div class="lib-actions">
+          <button class="primary" data-open="1">Play</button>
+          <button data-repo="1" title="Открыть репозиторий">GitHub</button>
+        </div>
+      </div>`;
+    card.querySelector('[data-open]').onclick = () => openItem(item);
+    card.querySelector('[data-repo]').onclick = () => {
+      playSound('confirm'); window.open(item.repo, '_blank', 'noopener,noreferrer');
+    };
+    grid.appendChild(card);
+  });
+}
+function setView(view){
+  if (state.view === view) return;
+  state.view = view;
+  document.querySelectorAll('#mainNav .nav-item').forEach((el) => el.classList.toggle('active', el.dataset.view === view));
+  document.body.classList.toggle('dim-bg', view === 'explore' || view === 'library' || view === 'hubs');
+  $('viewShowcase').classList.toggle('active', view === 'games' || view === 'media');
+  $('viewExplore').classList.toggle('active', view === 'explore');
+  $('viewLibrary').classList.toggle('active', view === 'library');
+  $('viewHubs').classList.toggle('active', view === 'hubs');
+  state.index = 0;
+  if (view === 'games' || view === 'media') renderTrack();
+  if (view === 'explore') renderHub();
+  if (view === 'library') renderLibrary();
+  if (view === 'hubs') renderHubs();
+  playSound('tab');
+}
+
+/* ===== НАСТРОЙКИ ===== */
+function renderSettings(){
+  const rows = $('settingsRows');
+  const titles = { system:'System', audio:'Audio & Visual', controls:'Controls' };
+  $('settingsTitle').textContent = titles[state.settingsCat];
+  if (state.settingsCat === 'system'){
+    rows.innerHTML = `
+      <div class="row"><div><strong>Active Profile</strong><small>${esc(activeUser().name)}</small></div><button class="chip" id="actSwitch">Switch</button></div>
+      <div class="row"><div><strong>Recently Played</strong><small>${state.recent.length} записей</small></div><button class="chip" id="actClearRecent">Очистить</button></div>
+      <div class="row"><div><strong>Favorites</strong><small>${state.favorites.length} позиций</small></div><button class="chip" id="actClearFav">Сбросить</button></div>
+    `;
+    $('actSwitch').onclick = () => { playSound('back'); BASE_SOUNDS.bgm.pause(); $('settingsModal').classList.remove('open'); $('boot').classList.remove('hidden'); $('app').classList.remove('visible'); };
+    $('actClearRecent').onclick = () => { state.recent = []; STORE.write('ps_recent', state.recent); playSound('back'); renderHub(); renderSettings(); toast('История очищена'); };
+    $('actClearFav').onclick = () => { state.favorites = []; STORE.write('ps_favs', state.favorites); playSound('back'); renderTrack(); renderLibrary(); renderHub(); renderSettings(); toast('Избранное сброшено'); };
+  } else if (state.settingsCat === 'audio'){
+    const sfxPct = Math.round((state.settings.sfxVolume ?? .55)*100);
+    const bgmPct = Math.round((state.settings.bgmVolume ?? .22)*100);
+    rows.innerHTML = `
+      <div class="row"><div><strong>UI Sound & Music</strong><small>./sounds/*.mp3 + Web Audio fallback</small></div><button class="toggle ${state.settings.sound ? 'on' : ''}" id="tglSound"></button></div>
+      <div class="row"><div><strong>SFX Volume</strong><small id="sfxVal">${sfxPct}%</small></div><input class="range" id="rngSfx" type="range" min="0" max="100" value="${sfxPct}"></div>
+      <div class="row"><div><strong>Music Volume (bgm.mp3)</strong><small id="bgmVal">${bgmPct}%</small></div><input class="range" id="rngBgm" type="range" min="0" max="100" value="${bgmPct}"></div>
+      <div class="row"><div><strong>Background Particles</strong><small>Canvas анимация</small></div><button class="toggle ${state.settings.particles ? 'on' : ''}" id="tglDots"></button></div>
+    `;
+    $('tglSound').onclick = () => { state.settings.sound = !state.settings.sound; STORE.write('ps_settings', state.settings); syncBgm(); if (state.settings.sound) playSound('select'); renderSettings(); renderHub(); };
+    $('rngSfx').oninput = (e) => { state.settings.sfxVolume = Number(e.target.value)/100; $('sfxVal').textContent = `${e.target.value}%`; applyAudioVolumes(); STORE.write('ps_settings', state.settings); };
+    $('rngBgm').oninput = (e) => { state.settings.bgmVolume = Number(e.target.value)/100; $('bgmVal').textContent = `${e.target.value}%`; applyAudioVolumes(); STORE.write('ps_settings', state.settings); };
+    $('tglDots').onclick = () => { state.settings.particles = !state.settings.particles; document.body.classList.toggle('no-particles', !state.settings.particles); STORE.write('ps_settings', state.settings); playSound('select'); renderSettings(); };
+  } else {
+    rows.innerHTML = `
+      <div class="row"><div><strong>Keyboard</strong><small>←/→ выбор · Enter запуск · F избранное · / поиск · Q/E вкладки · Esc назад · F11 полный экран · 1234 компас</small></div></div>
+      <div class="row"><div><strong>Local Assets</strong><small>Иконки: ./images/*.jpg · Фоны игр: ./images/bg_*.jpg</small></div></div>
+    `;
+  }
+}
+function openInfo(title, desc){
+  playSound('tab'); $('infoTitle').textContent = title; $('infoDesc').textContent = desc;
+  $('infoModal').classList.add('open');
+}
+
+/* ===== ПОЛНЫЙ ЭКРАН ===== */
+const fsBtn = $('btnFullscreen');
+function syncFsIcon(){
+  const on = !!document.fullscreenElement;
+  document.body.classList.toggle('is-fullscreen', on);
+  fsBtn.title = on ? 'Выйти из полного экрана' : 'Полный экран (F11)';
+}
+function toggleFs(){
+  if (!document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(()=>{});
+  else document.exitFullscreen?.().catch(()=>{});
+}
+fsBtn.onclick = () => { playSound('tab'); toggleFs(); };
+document.addEventListener('fullscreenchange', () => {
+  syncFsIcon(); syncCanvas(); positionTrack(false); if (bossActive) drawCadSheet();
+});
+syncFsIcon();
+
+/* ===== СОБЫТИЯ ===== */
+document.querySelectorAll('.modal').forEach((m) => m.addEventListener('click', (e) => {
+  if (e.target === m){ m.classList.remove('open'); playSound('back'); }
+}));
 document.querySelectorAll('#mainNav .nav-item').forEach((el) => { el.onclick = () => setView(el.dataset.view); });
-document.querySelectorAll('#libTabs .tab').forEach((el) => { el.onclick = () => { document.querySelectorAll('#libTabs .tab').forEach((t) => t.classList.remove('active')); el.classList.add('active'); state.libTab = el.dataset.tab; playSound('tab'); renderLibrary(); }; });
-document.querySelectorAll('#settingsNav .sheet-cat').forEach((el) => { el.onclick = () => { document.querySelectorAll('#settingsNav .sheet-cat').forEach((c) => c.classList.remove('active')); el.classList.add('active'); state.settingsCat = el.dataset.cat; playSound('tab'); renderSettings(); }; });
+document.querySelectorAll('#libTabs .tab').forEach((el) => {
+  el.onclick = () => {
+    document.querySelectorAll('#libTabs .tab').forEach((t) => t.classList.remove('active'));
+    el.classList.add('active'); state.libTab = el.dataset.tab; playSound('tab'); renderLibrary();
+  };
+});
+document.querySelectorAll('#settingsNav .sheet-cat').forEach((el) => {
+  el.onclick = () => {
+    document.querySelectorAll('#settingsNav .sheet-cat').forEach((c) => c.classList.remove('active'));
+    el.classList.add('active'); state.settingsCat = el.dataset.cat; playSound('tab'); renderSettings();
+  };
+});
 
 $('btnPlay').onclick = () => openItem(filteredShowcase()[state.index]);
 $('btnFav').onclick = () => toggleFav(filteredShowcase()[state.index]?.title);
 $('btnBackGames').onclick = () => setView('games');
+$('btnBackGamesFromHubs').onclick = () => setView('games');
 $('footerHub').onclick = () => setView(state.view === 'explore' ? 'games' : 'explore');
-$('btnToggleSound').onclick = () => { state.settings.sound = !state.settings.sound; STORE.write('ps_settings', state.settings); syncBgm(); if (state.settings.sound) playSound('select'); renderHub(); };
-$('userBadge').onclick = () => { playSound('back'); BASE_SOUNDS.bgm.pause(); $('boot').classList.remove('hidden'); $('app').classList.remove('visible'); };
+$('btnToggleSound').onclick = () => {
+  state.settings.sound = !state.settings.sound; STORE.write('ps_settings', state.settings);
+  syncBgm(); if (state.settings.sound) playSound('select'); renderHub();
+};
+$('userBadge').onclick = () => {
+  playSound('back'); BASE_SOUNDS.bgm.pause();
+  $('boot').classList.remove('hidden'); $('app').classList.remove('visible');
+};
 $('btnSettings').onclick = () => { playSound('tab'); renderSettings(); $('settingsModal').classList.add('open'); };
 $('closeSettings').onclick = () => { playSound('back'); $('settingsModal').classList.remove('open'); };
 $('btnDownloads').onclick = () => openInfo('Downloads', 'Все позиции запускаются напрямую в браузере.');
@@ -1257,48 +1681,76 @@ $('btnGallery').onclick = () => openInfo('Media Gallery', 'Локальное х
 $('closeInfo').onclick = () => { playSound('back'); $('infoModal').classList.remove('open'); };
 $('cancelUser').onclick = () => { playSound('back'); $('userModal').classList.remove('open'); };
 $('saveUser').onclick = () => {
-    const name = $('userInput').value.trim(); if (!name) return;
-    state.users.push({ name, initial: name[0].toUpperCase(), color: PALETTES[state.users.length % PALETTES.length] });
-    STORE.write('ps_users', state.users); $('userModal').classList.remove('open'); playSound('confirm'); renderBoot(); toast('Профиль создан');
+  const name = $('userInput').value.trim(); if (!name) return;
+  state.users.push({ name, initial:name[0].toUpperCase(), color:PALETTES[state.users.length % PALETTES.length] });
+  STORE.write('ps_users', state.users); $('userModal').classList.remove('open');
+  playSound('confirm'); renderBoot(); toast('Профиль создан');
 };
-$('btnSearch').onclick = () => { playSound('tab'); const open = $('searchBox').classList.toggle('open'); if (open) $('searchInput').focus(); };
-$('searchInput').oninput = (e) => { state.query = e.target.value; state.index = 0; state.view === 'library' ? renderLibrary() : renderTrack(); };
+$('btnSearch').onclick = () => {
+  playSound('tab'); const open = $('searchBox').classList.toggle('open');
+  if (open) $('searchInput').focus();
+};
+$('searchInput').oninput = (e) => {
+  state.query = e.target.value; state.index = 0;
+  state.view === 'library' ? renderLibrary() : renderTrack();
+};
 
+/* ===== СВАЙПЫ ===== */
 let tx = 0, ty = 0;
-$('carousel').addEventListener('touchstart', (e) => { tx = e.touches[0].clientX; ty = e.touches[0].clientY; }, { passive: true });
-$('carousel').addEventListener('touchend', (e) => { if (bossActive) return; const dx = e.changedTouches[0].clientX - tx, dy = e.changedTouches[0].clientY - ty; if (Math.abs(dx) > 36 && Math.abs(dx) > Math.abs(dy)) selectIndex(state.index + (dx < 0 ? 1 : -1)); }, { passive: true });
+$('carousel').addEventListener('touchstart', (e) => { tx = e.touches[0].clientX; ty = e.touches[0].clientY; }, { passive:true });
+$('carousel').addEventListener('touchend', (e) => {
+  if (bossActive) return;
+  const dx = e.changedTouches[0].clientX - tx, dy = e.changedTouches[0].clientY - ty;
+  if (Math.abs(dx) > 36 && Math.abs(dx) > Math.abs(dy)) selectIndex(state.index + (dx < 0 ? 1 : -1));
+}, { passive:true });
 
+/* ===== КЛАВИАТУРА ===== */
 addEventListener('keydown', (e) => {
-    if (bossActive) return;
-    if (!introDone) { if (e.key === 'Enter' || e.key === 'Escape' || e.key === ' ') finishIntro(); return; }
-    if (e.key === 'Escape') {
-        $('settingsModal').classList.remove('open'); $('userModal').classList.remove('open'); $('infoModal').classList.remove('open'); $('searchBox').classList.remove('open');
-        if (state.view === 'explore' || state.view === 'library') setView('games');
-        return;
-    }
-    if (document.activeElement.tagName === 'INPUT') { if (e.key === 'Enter' && $('userModal').classList.contains('open')) $('saveUser').click(); return; }
-    if (!$('boot').classList.contains('hidden')) { if (e.key === 'Enter' && !$('userModal').classList.contains('open')) login(0); return; }
-    const items = filteredShowcase();
-    if (e.key === 'ArrowRight') selectIndex(state.index + 1);
-    else if (e.key === 'ArrowLeft') selectIndex(state.index - 1);
-    else if (e.key === 'Enter') openItem(items[state.index]);
-    else if (e.key.toLowerCase() === 'f') toggleFav(items[state.index]?.title);
-    else if (e.key === '/') { e.preventDefault(); playSound('tab'); $('searchBox').classList.add('open'); $('searchInput').focus(); }
-    else if (e.key.toLowerCase() === 'q') setView(VIEWS[(VIEWS.indexOf(state.view) - 1 + VIEWS.length) % VIEWS.length]);
-    else if (e.key.toLowerCase() === 'e') setView(VIEWS[(VIEWS.indexOf(state.view) + 1) % VIEWS.length]);
+  if (bossActive) return;
+  if (!introDone){ if (e.key === 'Enter' || e.key === 'Escape' || e.key === ' ') finishIntro(); return; }
+  if (e.key === 'F11'){ e.preventDefault(); toggleFs(); return; }
+  if (e.key === 'Escape'){
+    $('settingsModal').classList.remove('open');
+    $('userModal').classList.remove('open');
+    $('infoModal').classList.remove('open');
+    $('searchBox').classList.remove('open');
+    if (state.view === 'explore' || state.view === 'library' || state.view === 'hubs') setView('games');
+    return;
+  }
+  if (document.activeElement.tagName === 'INPUT'){
+    if (e.key === 'Enter' && $('userModal').classList.contains('open')) $('saveUser').click();
+    return;
+  }
+  if (!$('boot').classList.contains('hidden')){
+    if (e.key === 'Enter' && !$('userModal').classList.contains('open')) login(0);
+    return;
+  }
+  const items = filteredShowcase();
+  if (e.key === 'ArrowRight') selectIndex(state.index + 1);
+  else if (e.key === 'ArrowLeft') selectIndex(state.index - 1);
+  else if (e.key === 'Enter') openItem(items[state.index]);
+  else if (e.key.toLowerCase() === 'f') toggleFav(items[state.index]?.title);
+  else if (e.key === '/'){ e.preventDefault(); playSound('tab'); $('searchBox').classList.add('open'); $('searchInput').focus(); }
+  else if (e.key.toLowerCase() === 'q') setView(VIEWS[(VIEWS.indexOf(state.view) - 1 + VIEWS.length) % VIEWS.length]);
+  else if (e.key.toLowerCase() === 'e') setView(VIEWS[(VIEWS.indexOf(state.view) + 1) % VIEWS.length]);
 });
 
+/* ===== КОЛЕСО ===== */
 let wheelLock = false;
 addEventListener('wheel', (e) => {
-    if (bossActive || !introDone || wheelLock || (state.view !== 'games' && state.view !== 'media') || document.querySelector('.modal.open')) return;
-    const d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
-    if (Math.abs(d) < 15) return;
-    selectIndex(state.index + (d > 0 ? 1 : -1));
-    wheelLock = true; setTimeout(() => (wheelLock = false), 150);
-}, { passive: true });
+  if (bossActive || !introDone || wheelLock || (state.view !== 'games' && state.view !== 'media') || document.querySelector('.modal.open')) return;
+  const d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+  if (Math.abs(d) < 15) return;
+  selectIndex(state.index + (d > 0 ? 1 : -1));
+  wheelLock = true;
+  setTimeout(() => (wheelLock = false), 150);
+}, { passive:true });
 
+/* ===== СТАРТ ===== */
+preloadAll();
 renderBoot();
 renderTrack();
+renderHubs();
 </script>
 </body>
 </html>
