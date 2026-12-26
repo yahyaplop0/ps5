@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#050811">
+<title>Vion OS — Intro</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{width:100%;height:100%;overflow:hidden;background:#04060a;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Inter,sans-serif;user-select:none}
+#stage{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#04060a;overflow:hidden;transition:opacity .8s cubic-bezier(.4,0,.2,1)}
+#stage.out{opacity:0;pointer-events:none}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.grain{position:absolute;inset:0;pointer-events:none;opacity:.05;background-image:radial-gradient(rgba(255,255,255,.6) .5px,transparent .5px);background-size:3px 3px}
+.vignette{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse 70% 60% at 50% 50%,transparent 35%,rgba(0,0,0,.85) 100%)}
+.center{position:relative;z-index:2;display:flex;flex-direction:column;align-items:center;gap:20px}
+.mark{width:64px;height:64px;opacity:0;transform:translateY(8px);animation:markIn 1s cubic-bezier(.22,1,.36,1) .15s forwards}
+.mark svg{width:100%;height:100%;overflow:visible}
+.mark path{stroke:#e8edf4;stroke-width:4.5;stroke-linecap:round;stroke-linejoin:round;fill:none;stroke-dasharray:120;stroke-dashoffset:120;animation:draw 1.2s cubic-bezier(.22,1,.36,1) .25s forwards}
+.mark circle{fill:#e8edf4;opacity:0;animation:fadeIn .4s ease 1.2s forwards}
+.title{font-size:clamp(20px,2.4vw,28px);font-weight:300;letter-spacing:.55em;padding-left:.55em;text-transform:uppercase;color:#e8edf4;opacity:0;transform:translateY(6px);animation:rise .9s cubic-bezier(.22,1,.36,1) .7s forwards}
+.rule{width:0;height:1px;background:linear-gradient(90deg,transparent,rgba(232,237,244,.55),transparent);animation:rule 1s cubic-bezier(.22,1,.36,1) .95s forwards}
+.hint{position:fixed;left:50%;bottom:36px;transform:translateX(-50%);font-size:10.5px;letter-spacing:.32em;text-transform:uppercase;color:rgba(232,237,244,.32);opacity:0;animation:fadeIn .8s ease 1.6s forwards}
+.skip{position:fixed;right:28px;bottom:26px;z-index:5;height:32px;padding:0 14px;border-radius:999px;background:transparent;border:1px solid rgba(232,237,244,.16);color:rgba(232,237,244,.55);font-size:11px;letter-spacing:.08em;cursor:pointer;transition:border-color .25s,color .25s,background .25s}
+.skip:hover{border-color:rgba(232,237,244,.36);color:#e8edf4;background:rgba(232,237,244,.04)}
+@keyframes markIn{to{opacity:1;transform:translateY(0)}}
+@keyframes draw{to{stroke-dashoffset:0}}
+@keyframes fadeIn{to{opacity:1}}
+@keyframes rise{to{opacity:1;transform:translateY(0)}}
+@keyframes rule{to{width:140px}}
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="c"></canvas>
+  <div class="grain"></div>
+  <div class="vignette"></div>
+  <div class="center">
+    <div class="mark" aria-hidden="true">
+      <svg viewBox="0 0 64 64">
+        <path d="M14 16 L32 48 L50 16"/>
+        <circle cx="32" cy="48" r="2.6"/>
+      </svg>
+    </div>
+    <div class="title">Vion OS</div>
+    <div class="rule"></div>
+  </div>
+  <div class="hint">Нажмите, чтобы продолжить</div>
+  <button class="skip" id="skip">Пропустить</button>
+</div>
+
+<script>
+const stage=document.getElementById('stage');
+const cv=document.getElementById('c');
+const ctx=cv.getContext('2d');
+let done=false, raf=0;
+const t0=performance.now();
+
+function size(){
+  const dpr=Math.min(devicePixelRatio||1,1.5);
+  cv.width=Math.floor(innerWidth*dpr);
+  cv.height=Math.floor(innerHeight*dpr);
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+}
+size();
+addEventListener('resize',size);
+
+function frame(now){
+  if(done)return;
+  const t=(now-t0)/1000;
+  const w=innerWidth,h=innerHeight;
+  ctx.clearRect(0,0,w,h);
+
+  // базовая тьма
+  const g=ctx.createLinearGradient(0,0,0,h);
+  g.addColorStop(0,'#05070c');
+  g.addColorStop(.55,'#04060a');
+  g.addColorStop(1,'#020306');
+  ctx.fillStyle=g;
+  ctx.fillRect(0,0,w,h);
+
+  // линия горизонта, медленно раскрывающаяся
+  const reveal=Math.min(1,t/1.8);
+  const ease=1-Math.pow(1-reveal,3);
+  const hw=w*.5*ease;
+  const hy=h*.54;
+  const lg=ctx.createLinearGradient(w*.5-hw,0,w*.5+hw,0);
+  lg.addColorStop(0,'rgba(232,237,244,0)');
+  lg.addColorStop(.5,`rgba(232,237,244,${.28*ease})`);
+  lg.addColorStop(1,'rgba(232,237,244,0)');
+  ctx.strokeStyle=lg;
+  ctx.lineWidth=1;
+  ctx.beginPath();
+  ctx.moveTo(w*.5-hw,hy);
+  ctx.lineTo(w*.5+hw,hy);
+  ctx.stroke();
+
+  // мягкий отблеск под горизонтом
+  const rg=ctx.createRadialGradient(w*.5,hy,0,w*.5,hy,Math.max(w,h)*.45);
+  rg.addColorStop(0,`rgba(180,205,240,${.05*ease})`);
+  rg.addColorStop(1,'rgba(0,0,0,0)');
+  ctx.fillStyle=rg;
+  ctx.fillRect(0,0,w,h);
+
+  // тонкие вертикальные штрихи (сдержанно)
+  const lines=5;
+  for(let i=0;i<lines;i++){
+    const p=(i+1)/(lines+1);
+    const x=w*p;
+    const a=.018*(1-Math.abs(p-.5)*1.4)*ease;
+    ctx.strokeStyle=`rgba(232,237,244,${a})`;
+    ctx.beginPath();
+    ctx.moveTo(x,h*.18);
+    ctx.lineTo(x,h*.82);
+    ctx.stroke();
+  }
+
+  raf=requestAnimationFrame(frame);
+}
+raf=requestAnimationFrame(frame);
+
+function finish(){
+  if(done)return;
+  done=true;
+  cancelAnimationFrame(raf);
+  stage.classList.add('out');
+  setTimeout(()=>{
+    try{
+      if(window.parent!==window){
+        window.parent.postMessage({type:'vion-intro-done'},'*');
+      }else{
+        location.replace('./index.html');
+      }
+    }catch{
+      location.replace('./index.html');
+    }
+  },820);
+}
+document.getElementById('skip').addEventListener('click',finish);
+addEventListener('keydown',e=>{if(e.key==='Enter'||e.key==='Escape'||e.key===' ')finish()});
+addEventListener('pointerdown',finish,{once:true});
+setTimeout(finish,2400);
+</script>
+</body>
+</html>
